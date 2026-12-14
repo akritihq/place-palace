@@ -1,5 +1,81 @@
 # Changelog
 
+## v2.0.0-rc2 (2026-12-13)
+
+Two more defects, both found after rc1, and the re-runs that follow from them. Paper
+references are to the JMLR version of the PALACE manuscript.
+
+### Corrections
+
+1. **The Orbit5k scripts now keep the clearance cap.** `init_nonuniform_from_data` enforces
+   r_k <= d_B(p_k, Delta) (rc1, item 1), but `exp_orbit5k_push92.py`,
+   `exp_reproduce_orbit5k_90.py` and the other Orbit5k scripts rebuild the radii afterwards
+   (alpha * d_NN clipped to [tau/2, 4 tau]) and dropped the cap there. Every Orbit5k number
+   in rc1 was therefore computed without the cap, including the rc1 statement that the cap
+   costs "about half an accuracy point on Orbit5k". The rebuild now re-applies the cap; new
+   test T10 checks both scripts (0% of landmarks above d_B(p_k, Delta)).
+2. **Exact bottleneck distance via Hera.** `gudhi.bottleneck_distance` returns values that
+   are too large on some pairs of small diagrams (GUDHI 3.10-3.13; never too small). One
+   instance: A = {(0.0368,0.4049), (0.1255,0.132), (0.0452,0.2186), (0.0379,0.9377)},
+   B = {(0.2018,0.6637), (0.567,0.7713), (0.5334,0.5686)}: brute force, Hera and persim give
+   0.2740, GUDHI 0.4366. `utils.bottleneck.bottleneck_exact` wraps
+   `gudhi.hera.bottleneck_distance(A, B, 0.0)`, and every full-diagram bottleneck distance
+   goes through it (`audit_nu_coherence_pii.db_pair`, `analyze_gamma_filt.estimate_tau`,
+   tests T5a/T5b/T8, `embedding/embedding.py`). `experiments/check_bottleneck_exact.py`
+   compares the routines with brute force over all matchings: on 3,000 random pairs Hera is
+   wrong on 0, GUDHI on 11. Effect: `tab_nu_coherence_pii.csv` (PTC pairs examined
+   2,050 -> 2,051, 100% coherence unchanged) and the data-level ranker tau-hat of the
+   (K, sigma) table. No accuracy and no selector pick uses a bottleneck distance.
+3. `exp_fps_radius_ablation_pii.py` overwrites its output instead of appending. rc1's
+   `fps_radius_ablation.csv` held a pre-cap run and the post-cap re-run together (rc1 called
+   them duplicates). It is now split: `fps_radius_ablation.csv` (post-cap, the paper's table)
+   and `fps_radius_ablation_precap.csv`.
+
+### Re-runs (3 seeds x 10 folds unless noted; sample s.d.)
+
+- **Orbit5k headline**: triple_k15_top50, K = 200, alpha = 4.0, LK-q **91.11 +/- 1.16**
+  (rc1, uncapped: 90.89 +/- 1.16). Sweep maximum 91.14 +/- 1.22 (triple_k15_top100, K = 300).
+  `results/orbit5k_final_sweep/push92_capfix.csv`, `push92_folds_capfix.csv`
+  (`push92_merge.py capfix`).
+- **Reference configuration** (`tab:palace_headline`; alpha = 1.75, sigma = 1e-3, one seed):
+  **89.22 +/- 0.95** (rc1, uncapped: 90.44 +/- 0.87). `results/orbit5k_reproduce_90_capfix.txt`.
+- **Landmark budget** (`tab:orbit_sweep`; alpha H0+H1, alpha = 4.0, new script
+  `exp_orbit5k_ksweep_capped.py`): 87.0 / 87.7 / 88.5 / 88.4 / 88.4 at K = 50 / 100 / 200 /
+  500 / 800. Seed means differ by at most 0.5 pp at every K.
+- **alpha, K and sigma axes; filtration sweep; kernel comparison** (one seed, 10 folds):
+  `exp_palace_gamma_consolidate.py`, `exp_palace_gamma_sigma.py`,
+  `exp_orbit5k_filt_sweep.py`, `exp_palace_kernel_comparison.py`. On Orbit5k alpha is not
+  immaterial under the cap (87.3 at alpha = 0.5, 89.2 at 1.75); it is on the graph sets.
+- **(K, sigma) sensitivity** (MUTAG, PTC; 5 seeds x 10 folds; the filtration pools of
+  `tab:selection_statistics`, whose K = 200, sigma = 1e-3 cell it reproduces):
+  `results/filtration_grid/analysis/ksigma_capfix/`, aggregated by `tab_ksigma_capfix.py`
+  into `results/paper_II/tables/tab_ksigma_capfix.csv`. rho-Mah is now included.
+- **Selection statistics** (`tab:selection_statistics`): regenerated from the post-cap graph
+  run by `tab_selection_statistics_postcap.py`; tau-hat columns and `tab:complementarity`
+  dropped.
+- **New: same-classifier baselines on Orbit5k** (`exp_orbit5k_same_classifier.py`):
+  persistence images (two bandwidths) and landscapes of the same diagrams, on the same folds
+  and through the same classifiers as PALACE. Landscapes 91.13 (LK) vs PALACE 90.55;
+  narrow-bandwidth PI 91.17 with XGBoost. `results/orbit5k_same_classifier/`.
+
+Every PALACE table is now post-cap; the rc1 caveat about seven secondary sweeps no longer
+applies. Removed as superseded: `push92_rerun.csv`, `push92_folds_rerun.csv`,
+`orbit5k_reproduce_90_rerun.txt` (uncapped), and the v1 `tab_selection_statistics.tex`,
+`tab_complementarity.tex`, `tab_ksigma_sensitivity.tex`. Cluster driver:
+`experiments/cluster/wave_jmlr.sbatch`. Test log: `results/test_paper2_definitions_2026-12-13.txt`
+(T1-T10, ALL PASS).
+
+### Known, left as is
+
+- **Graph diagram caches.** The graph tables were computed from diagram caches built on the
+  cluster in 2026-11. The current code does not regenerate about a dozen atomic filtrations
+  of those caches bit-for-bit on other machines (the diagrams depend on the networkx
+  version, and older caches built in 2026-04 use an earlier H1 encoding).
+  `results/diagram_cache_manifest_sha256.txt` lists the SHA-256 of every cache file used;
+  the caches themselves are not shipped in this release candidate.
+- `exp_palace_true_nfold.py` and `exp_palace_nfold_kernels.py` (not in this repository, not
+  cited by the paper) still call `gudhi.bottleneck_distance`.
+
 ## v2.0.0-rc1 (2026-11-13)
 
 The code is made to implement the definitions of the PALACE paper (current version),
@@ -132,9 +208,10 @@ reported numbers. The numbering follows that review. Paper references (`eq:`, `d
 - Seven secondary sweeps predate the cap and are footnoted as such in the paper
   (orbit_sweep, continuation, alpha_gamma, filtration_gamma, selection_statistics,
   complementarity, ksigma); the `.tex` tables under `results/paper_II/tables/` for
-  complementarity, ksigma and selection_statistics are v1 outputs.
+  complementarity, ksigma and selection_statistics are v1 outputs. *(Resolved in rc2.)*
 - `results/paper_II/tables/fps_radius_ablation.csv` holds 100 rows per (dataset, alpha) cell
-  (the 5 seeds x 10 folds appear twice); the table means are over all 100.
+  (the 5 seeds x 10 folds appear twice); the table means are over all 100. *(Wrong: the
+  second half was the pre-cap run; split in rc2.)*
 - `recompute_cert_firing_quarter.py` (the v1 grid-embedding plug-in table) is shipped with the
   factor-2 fix but its inputs (`results/filtration_grid/*_records_newweights.csv`, the v1
   grid records) are not; see README.

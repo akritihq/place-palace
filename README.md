@@ -3,12 +3,14 @@
 Reproduction code for the PLACE / PALACE paper pair on certified
 classification of persistence diagrams.
 
-**Version 2.0.0-rc1 (2026-11-13).** The code now implements the paper's
+**Version 2.0.0-rc2 (2026-12-13).** The code implements the paper's
 definitions exactly (radius cap, bottleneck-metric FPS, one separation
-scale tau, admissibility), and every PALACE table was re-run from it.
-See [`CHANGELOG.md`](CHANGELOG.md) for each correction, its paper
-reference and its measured consequence. Numbers published before
-2026-11-08 reproduce only with the v1 code (commit `922c9d7`).
+scale tau, admissibility), the Orbit5k scripts keep the radius cap, every
+full-diagram bottleneck distance is exact (Hera), and every PALACE table
+was re-run from this code. See [`CHANGELOG.md`](CHANGELOG.md) for each
+correction, its paper reference and its measured consequence. Numbers
+published before 2026-11-08 reproduce only with the v1 code (commit
+`922c9d7`).
 
 ## Papers
 
@@ -28,9 +30,9 @@ reference and its measured consequence. Numbers published before
 
 ```bash
 pip install -r requirements.txt
-python experiments/test_paper2_definitions.py      # code vs. definitions, T1-T9 (~3 min, see below)
-python experiments/exp_reproduce_orbit5k_90.py     # PALACE 90.4% baseline  (90.44 +/- 0.87)
-python experiments/exp_orbit5k_push92.py           # PALACE Orbit5k sweep; headline cell 90.9 +/- 1.2
+python experiments/test_paper2_definitions.py      # code vs. definitions, T1-T10 (~3 min, see below)
+python experiments/exp_reproduce_orbit5k_90.py     # PALACE Orbit5k reference configuration (89.22 +/- 0.95)
+python experiments/exp_orbit5k_push92.py           # PALACE Orbit5k sweep; headline cell 91.1 +/- 1.2
 python experiments/full_selector_hierarchy.py      # selector validation across 10 datasets
 ```
 
@@ -49,8 +51,9 @@ size of any gap:
 | T5 | `eq:upper_distortion` holds under the cap; constructive failure without it |
 | T6 | `farthest_point_sampling` runs in the metric of `eq:db_single` (`eq:fps_rule`) |
 | T7 | `lebesgue_number` $=$ `eq:lebesgue`; `is_admissible` $=$ `def:sep_radius` (i)+(ii) |
-| T8 | Theorem nu_rho on real cross-class pairs with exact (gudhi) $d_\mathcal{B}$; the audit script's qualification against it |
+| T8 | Theorem nu_rho on real cross-class pairs with exact (Hera) $d_\mathcal{B}$; the audit script's qualification against it |
 | T9 | the three certificate radii in `grid_common` / `recompute_cert_firing_quarter` equal the paper's formulas |
+| T10 | the Orbit5k scripts keep the cap after rebuilding the radii |
 
 Run it from the repository root:
 
@@ -65,7 +68,7 @@ Orbit5k top-50 cache (`data/cache/orbit5k_alpha_H1_top50.pkl`, built by
 `experiments/exp_orbit5k_push92.py` or `experiments/exp_orbit5k_best.py`);
 it exits 1 on any FAIL. The
 log of the run behind the current version is
-`results/test_paper2_definitions_2026-11-08.txt` (ALL PASS).
+`results/test_paper2_definitions_2026-12-13.txt` (ALL PASS).
 
 ## Reproduction map (PALACE, current version)
 
@@ -75,39 +78,47 @@ table reports a mean); they are tracked in this repository.
 
 | Table / figure | Script | Results file(s) |
 |----------------|--------|-----------------|
-| Tab. `push92` (Orbit5k sweep, 3 seeds x 10 folds; headline cell 90.9 +/- 1.2, sweep max 91.2 +/- 1.3) | `experiments/exp_orbit5k_push92.py` (`PUSH92_SEEDS=42,43,44`; per-configuration runs merged by `experiments/push92_merge.py`) | `results/orbit5k_final_sweep/push92_rerun.csv`, `push92_folds_rerun.csv` |
-| Tab. `palace_headline` (90.44 +/- 0.87 baseline) | `experiments/exp_reproduce_orbit5k_90.py` | `results/orbit5k_reproduce_90_rerun.txt` |
+| Tab. `push92`, `qtune` (Orbit5k sweep, 3 seeds x 10 folds; headline cell 91.1 +/- 1.2, sweep max 91.14 +/- 1.22) | `experiments/exp_orbit5k_push92.py` (`PUSH92_SEEDS=42,43,44`; per-configuration runs merged by `experiments/push92_merge.py capfix`) | `results/orbit5k_final_sweep/push92_capfix.csv`, `push92_folds_capfix.csv` |
+| Tab. `palace_headline` (reference configuration, 89.22 +/- 0.95) | `experiments/exp_reproduce_orbit5k_90.py` | `results/orbit5k_reproduce_90_capfix.txt` |
+| Tab. `orbit_sweep` (landmark budget K) | `experiments/exp_orbit5k_ksweep_capped.py` (`ORBIT_KSWEEP_K=<K>`) | `results/orbit5k_ksweep_capped/ksweep_K<K>.csv` |
+| Tab. `orbit_same_classifier` (PI and landscapes through PALACE's classifiers) | `experiments/exp_orbit5k_same_classifier.py` (`SAME_METHOD=palace\|pi\|pi_wide\|landscape`, `SAME_SEED`) | `results/orbit5k_same_classifier/<method>_seed<seed>.csv` |
+| Tab. `alpha_gamma` and the K axis | `experiments/exp_palace_gamma_consolidate.py` | `results/orbit5k_gamma_consolidate.csv`, `results/orbit5k_gamma_consolidate_capfix.txt` |
+| sigma axis (Sec. 6.1 text) | `experiments/exp_palace_gamma_sigma.py` | `results/orbit5k_gamma_sigma_sweep.csv`, `results/orbit5k_gamma_sigma_capfix.txt` |
+| Tab. `filtration_gamma` | `experiments/exp_orbit5k_filt_sweep.py` | `results/orbit5k_filt_sweep/summary.csv`, `<config>/svm_wlk.csv`, `results/orbit5k_filt_sweep_capfix.txt` |
+| Kernel and classifier comparison | `experiments/exp_palace_kernel_comparison.py` | `results/orbit5k_kernel_comparison_nonuniform.csv`, `results/orbit5k_kernel_comparison_capfix.txt` |
 | Tab. `graph_comparison` (all ten sets, FPS K = 200, alpha = 0.75, cap; rho-Mah and nested-CV selectors; 5 seeds x 10 folds) | `experiments/analyze_gamma_filt.py` per (dataset, seed, fold) -> `experiments/merge_seed_files.py` -> `experiments/exp_outer_test_selected_filt.py` | `results/filtration_grid/analysis/outer_test_selected_<ds>.csv` (per fold), `gamma_filt_<ds>_with_mah_seed*_part*.csv` (selector statistics per fold), `gamma_filt_<ds>[_full46]_with_mah.csv` (merged), `results/rerun_outer_test_<DS>.txt` |
 | Tab. `graph_comparison` (PI-GIN column) | `experiments/exp_tda_gnn_baseline_pii.py`, `embedding/pi_gin.py` | `results/paper_II/tables/tda_gnn_baseline.csv` |
 | Tab. `certificate_firing` (valid vs plug-in radii on the FPS embedding, sample-split; 0/11) | `experiments/cert_firing_valid_fps.py --dataset <DS>` | `results/paper_II/cert_firing_valid_fps_<DS>.csv` (one row per seed x fold), `.txt` (summary) |
 | Preprint's plug-in firing table (uniform-grid embedding, "3 of 11"); kept for the comparison in Sec. 5 | `experiments/recompute_cert_firing_quarter.py` (needs the v1 grid records `results/filtration_grid/*_records_newweights.csv` and `analysis/full46_newweights/mahalanobis_*.csv`, not shipped; produced by `experiments/exp_grid_*.py`) | — |
-| Tab. `nu_coherence_pii` (exact $d_\mathcal{B}$, one tau) | `experiments/audit_nu_coherence_pii.py` | `results/paper_II/tables/tab_nu_coherence_pii.csv` (v1: `tab_nu_coherence_pii_legacy.csv`) |
+| Tab. `nu_coherence_pii` (exact $d_\mathcal{B}$ by Hera, one tau) | `experiments/audit_nu_coherence_pii.py` | `results/paper_II/tables/tab_nu_coherence_pii.csv` (v1: `tab_nu_coherence_pii_legacy.csv`) |
 | Tab. `cor32_regularity` | `experiments/audit_cor32_regularity.py` | `results/paper_II/tables/tab_cor32_regularity.csv`, `results/rerun_audit_cor32_regularity.txt` |
-| Tab. `fps_radius_ablation` (alpha immaterial under the cap) | `experiments/exp_fps_radius_ablation_pii.py` | `results/paper_II/tables/fps_radius_ablation.csv`, `results/rerun_exp_fps_radius_ablation_pii.txt` |
+| Tab. `fps_radius_ablation` (alpha immaterial under the cap on the graph sets) | `experiments/exp_fps_radius_ablation_pii.py` | `results/paper_II/tables/fps_radius_ablation.csv` (pre-cap run: `fps_radius_ablation_precap.csv`), `results/rerun_exp_fps_radius_ablation_pii.txt` |
 | Tab. `certificate_bound_audit` | `experiments/exp_certificate_bound_audit.py` | `results/paper_II/certificate_bound_audit.csv`, `results/rerun_exp_certificate_bound_audit.txt` |
 | Non-interference audit | `experiments/exp_noninterference_audit.py` | `results/paper_II/noninterference_audit.csv`, `results/rerun_exp_noninterference_audit.txt` |
 | Tab. `domain_inflation` | `experiments/exp_domain_inflation.py` | `results/rerun_exp_domain_inflation.txt` |
 | Tab. `h0_joint_feature` | `experiments/exp_pv_joint_feature.py` | `results/rerun_exp_pv_joint_feature.txt` |
-| Code-vs-definitions tests | `experiments/test_paper2_definitions.py` | `results/test_paper2_definitions_2026-11-08.txt` |
-| Tab. `selection_statistics` (selector ranks; pp vs pooled) | `experiments/full_selector_hierarchy.py`, `experiments/compare_fisher_pp_vs_pool.py` | `results/paper_II/tables/tab_selection_statistics.tex` (v1 run, see below) |
+| Code-vs-definitions tests | `experiments/test_paper2_definitions.py` | `results/test_paper2_definitions_2026-12-13.txt` |
+| Tab. `selection_statistics` (selector ranks, post-cap graph run) | `experiments/tab_selection_statistics_postcap.py` (selectors computed by `experiments/analyze_gamma_filt.py`; `experiments/full_selector_hierarchy.py` for all five selectors) | `results/paper_II/tables/tab_selection_statistics_postcap.{csv,tex}` |
+| Tab. `ksigma_sensitivity` (MUTAG, PTC; 3 x 3 (K, sigma) grid) | `experiments/analyze_gamma_filt.py --K <K> --sigma <s>` per cell, aggregated by `experiments/tab_ksigma_capfix.py` | `results/filtration_grid/analysis/ksigma_capfix/`, `results/paper_II/tables/tab_ksigma_capfix.csv` |
+| Bottleneck-distance check (GUDHI vs Hera vs brute force) | `experiments/check_bottleneck_exact.py` | — |
 | Orbit5k headline grid | `experiments/exp_orbit5k_best.py` | — |
 | $\hat\gamma$ kernel-margin sanity | `experiments/exp_palace_gamma_sanity.py` | — |
 | PALACE vs landscape MMD power | `experiments/exp_palace_vs_landscape_power.py` | — |
 | Sec. 6.2 small-$K$ MUTAG sweep | `experiments/exp_mutag_smallK.py` | — |
 
-Seven secondary sweeps (`orbit_sweep`, `continuation`, `alpha_gamma`,
-`filtration_gamma`, `selection_statistics`, `complementarity`, `ksigma`)
-were not re-run after the cap; the paper says so in a footnote. Their
-shipped outputs (`results/paper_II/tables/tab_selection_statistics.tex`,
-`tab_complementarity.tex`, `tab_ksigma_sensitivity.tex`) are v1 runs and
-do not reproduce with the v2 code (see `CHANGELOG.md`, "Reproducing v1
-numbers"). Everything else in the map is from the v2 code.
+Everything in the map is from the v2 code with the radius cap enforced.
+The graph tables read diagram caches built on the cluster; the current
+code does not rebuild about a dozen graph filtrations bit-for-bit on
+other machines (networkx-version dependent). Their SHA-256 hashes are in
+`results/diagram_cache_manifest_sha256.txt`; see `CHANGELOG.md` (rc2,
+"Known, left as is").
 
 ### Cluster drivers
 
 `experiments/cluster/` holds the SLURM array scripts of the re-run
 (`wave_q.sbatch`, `wave_q3.sbatch`, `wave_q2b_outer.sbatch`,
-`wave_r.sbatch`; account and mail address redacted). They assume the
+`wave_r.sbatch`, and `wave_jmlr.sbatch` for the rc2 re-runs; account and
+mail address redacted). They assume the
 private repository's layout (`cluster/` at the root, `PLEB_HOME`, a
 conda environment `pleb-env`); adapt the paths to run them here. The
 header comments give the exact task-to-script mapping and submit lines.

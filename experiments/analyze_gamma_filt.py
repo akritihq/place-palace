@@ -243,8 +243,10 @@ def estimate_tau(tr_dgms, tr_labels, n_classes, n_pairs, quantile, rng):
     """Estimate τ̂ = q-th quantile of cross-class bottleneck distances
     on a subsample of n_pairs cross-class pairs.
 
-    Returns NaN if no cross-class pair can be sampled."""
-    import gudhi
+    Returns NaN if no cross-class pair can be sampled.  Exact d_B via Hera
+    (utils.bottleneck.bottleneck_exact); gudhi.bottleneck_distance overestimates on small
+    diagrams, and was used here until 2026-12-11."""
+    from utils.bottleneck import bottleneck_exact
     classes = [c for c in range(n_classes) if (tr_labels == c).any()]
     if len(classes) < 2:
         return float('nan')
@@ -268,11 +270,8 @@ def estimate_tau(tr_dgms, tr_labels, n_classes, n_pairs, quantile, rng):
     for (i, j) in pairs:
         a = tr_dgms[i]
         b = tr_dgms[j]
-        # gudhi expects list of lists / arrays
-        a_list = a.tolist() if hasattr(a, 'tolist') and len(a) > 0 else []
-        b_list = b.tolist() if hasattr(b, 'tolist') and len(b) > 0 else []
         try:
-            d = gudhi.bottleneck_distance(a_list, b_list)
+            d = bottleneck_exact(a, b)
             dists.append(d)
         except Exception:
             continue

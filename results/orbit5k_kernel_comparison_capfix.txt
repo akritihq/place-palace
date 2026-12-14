@@ -1,0 +1,12 @@
+Loading Orbit5k and cached filtrations …
+  L_alpha=0.3087, L_dens=0.1910
+
+Running 10-fold CV × 3 kernels (parallel across folds) …
+
+── Per-kernel summary (K_dim=400) ──
+  wlk      test=89.22±0.95%   train=92.67%   gap=3.45   σ_mean=0.00100   C_median=10.0
+  rbf      test=89.40±0.85%   train=95.16%   gap=5.76   σ_mean=0.00274   C_median=100.0
+  linear   test=51.50±1.98%   train=52.49%   gap=0.99   σ_mean=—   C_median=1000.0
+
+Saved → results/orbit5k_kernel_comparison_nonuniform.csv
+Total: 3.0 min

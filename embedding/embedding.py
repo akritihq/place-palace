@@ -349,6 +349,7 @@ def estimate_tau_star(diagrams_by_class: List[List[np.ndarray]],
 
     try:
         import gudhi
+        from utils.bottleneck import bottleneck_exact
     except ImportError:
         return proxy
 
@@ -368,7 +369,7 @@ def estimate_tau_star(diagrams_by_class: List[List[np.ndarray]],
     within, between = [], []
     for i in range(n):
         for j in range(i + 1, n):
-            dist = gudhi.bottleneck_distance(sub_dgms[i], sub_dgms[j])
+            dist = bottleneck_exact(sub_dgms[i], sub_dgms[j])
             if sub_labels[i] == sub_labels[j]:
                 within.append(dist)
             else:

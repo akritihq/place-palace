@@ -17,9 +17,10 @@ T5  eq:upper_distortion ||Phi(A)-Phi(B)|| <= N_max d_B(A,B): holds under the cap
 T6  FPS runs in d_B (eq:fps_rule): code's sum-via-diagonal vs the max of eq:db_single
 T7  lebesgue_number == eq:lebesgue (brute force); def:sep_radius admissibility of run configs;
     is_admissible vs def:sep_radius
-T8  Thm nu_rho on real cross-class pairs (exact d_B via gudhi, exact Def nu_coherence_pII)
+T8  Thm nu_rho on real cross-class pairs (exact d_B via Hera, exact Def nu_coherence_pII)
     and the audit script's approximations against it
 T9  certificate radii in grid_common / recompute_cert_firing_quarter == the paper's formulas
+T10 Orbit5k scripts keep the clearance cap after rebuilding radii
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "experiments"))
 import gudhi
 from embedding.nonuniform import (NonUniformEmbedding, hard_coords, farthest_point_sampling,
                                   init_nonuniform_from_data)
-from utils.bottleneck import d_B1_batch
+from utils.bottleneck import d_B1_batch, bottleneck_exact
 
 FAIL = []
 
@@ -128,7 +129,7 @@ def test_T4_T5(configs, rng, legacy):
         A, B = capped._clip(D[i]), capped._clip(D[j])
         if len(A) == 0 or len(B) == 0:
             continue
-        d = gudhi.bottleneck_distance(A, B)
+        d = bottleneck_exact(A, B)
         if d <= 0:
             continue
         worst = max(worst, np.linalg.norm(capped.embed(A) - capped.embed(B)) / (2 ** -1.5 * N * d))
@@ -145,7 +146,7 @@ def test_T4_T5(configs, rng, legacy):
         eps = 1e-4
         b = emb.positions[k, 0]
         A2 = np.vstack([A, [[b, b + 2 * eps]]])          # d_B(A, A2) = eps (match the new point to Delta)
-        d = gudhi.bottleneck_distance(A, A2)
+        d = bottleneck_exact(A, A2)
         ratio = np.linalg.norm(emb.embed(A) - emb.embed(A2)) / (2 ** -1.5 * N * max(d, 1e-300))
         check(f"T5b(info) eq:upper_distortion FAILS without the cap, as expected [{name}]", ratio > 1,
               f"adding one point {eps:g} from the diagonal: ||dPhi|| / (N_max d_B) = {ratio:.1f}x  (landmark r={emb.radii[k]:.3f}, pers={pers[k]:.3f})")
@@ -214,7 +215,7 @@ def test_T8(emb, D, y, tau, n_pairs=600, seed=0):
         A, B = emb._clip(D[i]), emb._clip(D[j])
         if len(A) == 0 or len(B) == 0:
             continue
-        d_exact = gudhi.bottleneck_distance(A, B); d_audit = db_pair(A, B)
+        d_exact = bottleneck_exact(A, B); d_audit = db_pair(A, B)
         if d_audit >= tau:
             stats["q_audit"] += 1
             if d_exact < tau: stats["q_audit_not_exact"] += 1
@@ -232,9 +233,9 @@ def test_T8(emb, D, y, tau, n_pairs=600, seed=0):
             stats["floor_viol"] += ratio < 1 - 1e-9
     s = stats
     check("T8a Thm nu_rho: ||dPhi|| >= rho_nu on every exactly-coherent pair", s["floor_viol"] == 0 and s["coh_exact"] > 0,
-          f"{s['coh_exact']}/{s['q_exact']} coherent (exact Def 2.4, gudhi d_B); violations {s['floor_viol']}; min ratio {s['min_ratio']:.2f}")
+          f"{s['coh_exact']}/{s['q_exact']} coherent (exact Def 2.4, Hera d_B); violations {s['floor_viol']}; min ratio {s['min_ratio']:.2f}")
     check("T8b audit script's db_pair qualifies only pairs with true d_B >= tau", s["q_audit_not_exact"] == 0,
-          f"{s['q_audit_not_exact']}/{s['q_audit']} audit-qualified pairs have gudhi d_B < tau")
+          f"{s['q_audit_not_exact']}/{s['q_audit']} audit-qualified pairs have exact d_B < tau")
     print(f"       coherence rate: exact {100*s['coh_exact']/max(s['q_exact'],1):.1f}%  vs audit-script method "
           f"(approx d_B, paper-scale floor vs code-scale embed) {100*s['coh_audit']/max(s['q_audit'],1):.1f}%")
 
@@ -255,6 +256,20 @@ def test_T9():
           abs(q.r_var_pinelis(sig, R, m, k) - (math.sqrt(2 * sig * L / m) + 4 * R * L / (3 * m))) < 1e-12)
 
 
+def test_T10(Do, yo):
+    """The Orbit5k scripts rebuild radii after init (alpha * d_NN clipped to [tau/2, 4 tau]); until
+    2026-12-11 they dropped the clearance cap there, so their tables ran uncapped."""
+    import exp_orbit5k_push92 as p92, exp_reproduce_orbit5k_90 as r90
+    byc = [[Do[i] for i in range(len(Do)) if yo[i] == c] for c in np.unique(yo)]
+    L = auto_L(Do)
+    for name, emb in (("exp_orbit5k_push92.build_emb", p92.build_emb(byc, 200, L, 4.0, Do)),
+                      ("exp_reproduce_orbit5k_90.build_emb_with_shrink", r90.build_emb_with_shrink(byc, 200, L, 4.0, Do))):
+        cap = np.maximum((emb.positions[:, 1] - emb.positions[:, 0]) / 2, 0)
+        viol = float((emb.radii > cap + 1e-12).mean())
+        check(f"T10 {name} respects the clearance cap (Orbit5k, K=200, alpha=4)", viol == 0.0,
+              f"{100 * viol:.1f}% of landmarks exceed d_B(p_k, Delta)")
+
+
 if __name__ == "__main__":
     rng = np.random.default_rng(0)
     Dm, ym = load_mutag(); Do, yo = load_orbit()
@@ -272,5 +287,6 @@ if __name__ == "__main__":
     emb = cfgs[0][1]
     test_T8(emb, Dm, ym, tau=float(emb.tau))
     test_T9()
+    test_T10(Do, yo)
     print(f"\n{'ALL PASS' if not FAIL else str(len(FAIL)) + ' FAILED: ' + '; '.join(FAIL)}")
     sys.exit(1 if FAIL else 0)

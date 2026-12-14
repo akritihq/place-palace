@@ -67,12 +67,12 @@ def auto_detect_L(diagrams) -> float:
 
 
 def db_pair(A: np.ndarray, B: np.ndarray) -> float:
-    """Exact bottleneck distance (gudhi).  Until 2026-11-08 this was a matching-free heuristic
-    with a sum-via-diagonal cost: median relative error -54% to -97% against the exact value;
-    on MUTAG it accepted 4 pairs with d_B < tau and rejected 3016 of 3121 pairs that qualify."""
-    import gudhi
-    A = A if len(A) else np.zeros((0, 2)); B = B if len(B) else np.zeros((0, 2))
-    return float(gudhi.bottleneck_distance(A, B))
+    """Exact bottleneck distance (Hera, utils.bottleneck.bottleneck_exact).  Until 2026-11-08
+    this was a matching-free heuristic with a sum-via-diagonal cost (median relative error -54%
+    to -97%); from 2026-11-08 to 2026-12-11 it was gudhi.bottleneck_distance, which overestimates
+    on small diagrams (see bottleneck_exact)."""
+    from utils.bottleneck import bottleneck_exact
+    return bottleneck_exact(A, B)
 
 
 def check_nu_coherence(A: np.ndarray, B: np.ndarray,

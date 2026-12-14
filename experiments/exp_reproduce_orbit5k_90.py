@@ -144,6 +144,9 @@ def build_emb_with_shrink(dbc, K, L, shrink, tr_dgms):
             pers.extend((d[:, 1] - d[:, 0]) / 2.0)
     tau = float(np.median(pers)) if pers else 0.01
     emb.radii = np.clip(shrink * nn, tau / 2.0, 4.0 * tau)
+    # clearance cap r_k <= d_B(p_k, Delta) of eq:config_def, as in init_nonuniform_from_data;
+    # missing until 2026-12-11, so earlier Orbit5k runs of this script used uncapped radii
+    emb.radii = np.minimum(emb.radii, np.maximum((emb.positions[:, 1] - emb.positions[:, 0]) / 2.0, 0.0))
     return emb
 
 
@@ -234,7 +237,7 @@ def main():
     gamma_over_sqrtK = gamma_mean / np.sqrt(K_dim)
 
     log(f'\n── Summary ──')
-    log(f'  Test accuracy : {mean_te:.2f} ± {std_te:.2f}% (paper: 90.4 ± 1.1%)')
+    log(f'  Test accuracy : {mean_te:.2f} ± {std_te:.2f}% (paper: 89.2 ± 0.9%)')
     log(f'  Train accuracy: {mean_tr:.2f}%')
     log(f'  γ̂ (mean over folds)    : {gamma_mean:.4f}')
     log(f'  γ̂/√K (K={K_dim})       : {gamma_over_sqrtK:.5f}')

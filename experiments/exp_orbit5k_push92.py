@@ -149,6 +149,9 @@ def build_emb(dbc, K, L, shrink, tr_dgms):
     nn = D.min(axis=1)
     tau = get_tau(tr_dgms)
     emb.radii = np.clip(shrink * nn, tau / 2.0, 4.0 * tau)
+    # clearance cap r_k <= d_B(p_k, Delta) of eq:config_def, as in init_nonuniform_from_data;
+    # missing until 2026-12-11, so earlier Orbit5k runs of this script used uncapped radii
+    emb.radii = np.minimum(emb.radii, np.maximum((emb.positions[:, 1] - emb.positions[:, 0]) / 2.0, 0.0))
     return emb
 
 
@@ -210,7 +213,13 @@ def run_fold(fi, tri, tei, cache_names, dgms_all, labels, K, shrink):
 
     X_tr = np.hstack(X_parts_tr)
     X_te = np.hstack(X_parts_te)
+    return evaluate_features(fi, X_tr, X_te, trl, tel)
 
+
+def evaluate_features(fi, X_tr, X_te, trl, tel):
+    """The classifier of every push92 cell, on given train/test features: landmark-kernel SVM at
+    fixed sigma = 0.01 and with per-fold q-tuned sigma (C and q by inner 3-fold CV), and XGBoost.
+    Shared with exp_orbit5k_same_classifier.py so baselines go through the identical classifier."""
     # --- Fixed σ=0.01 WLK ---
     inner = StratifiedKFold(n_splits=3, shuffle=True, random_state=fi)
     G_fix = wlk_gram(X_tr, sigma=0.01)

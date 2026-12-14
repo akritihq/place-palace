@@ -63,3 +63,20 @@ def d_B1_to_diagonal(pts: np.ndarray) -> np.ndarray:
     if len(pts) == 0:
         return np.array([])
     return (pts[:, 1] - pts[:, 0]) / 2.0
+
+
+def bottleneck_exact(A, B) -> float:
+    """Exact bottleneck distance between two finite persistence diagrams.
+
+    Uses Hera (``gudhi.hera.bottleneck_distance`` with delta = 0), not
+    ``gudhi.bottleneck_distance``: the latter returns values that are too large on
+    small diagrams (about 6 to 9 points in total), in GUDHI 3.10.1, 3.12.0 and 3.13.0.
+    Instance: A = {(0.0368,0.4049), (0.1255,0.132), (0.0452,0.2186), (0.0379,0.9377)},
+    B = {(0.2018,0.6637), (0.567,0.7713), (0.5334,0.5686)}: exact 0.2740 (brute force
+    over all matchings, Hera, persim), gudhi.bottleneck_distance 0.4366.
+    Checked against brute force in experiments/check_bottleneck_exact.py.
+    """
+    from gudhi.hera import bottleneck_distance as _hera
+    A = np.asarray(A, dtype=float).reshape(-1, 2)
+    B = np.asarray(B, dtype=float).reshape(-1, 2)
+    return float(_hera(A, B, 0.0))
