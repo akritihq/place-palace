@@ -1,8 +1,9 @@
 # SHA-256 of the diagram caches behind the PALACE tables, as built on the cluster:
 #   data/diagrams/  graph diagrams (2026-11), read by analyze_gamma_filt.py and exp_outer_test_selected_filt.py
 #   data/cache/     Orbit5k diagrams (top-50/top-100 per filtration), read by the Orbit5k scripts
-# The current code does not regenerate about a dozen graph filtrations bit-for-bit on other
-# machines (networkx-version dependent); see CHANGELOG, v2.0.0-rc2. Check a local build with
+# The graph files are named *_H0H1_ext.pkl but hold extended diagrams on some data sets (MUTAG, NCI109
+# hks_t10) and union-H0 diagrams on others (two modes shared one cache name; see CHANGELOG, v2.0.0-rc2,
+# "Known, left as is", corrected 2026-12-15). Check a local build with
 #   sha256sum -c results/diagram_cache_manifest_sha256.txt   (from the repository root)
 # A pickle can differ in bytes with equal contents: a local build of the Orbit5k caches matched the
 # cluster's array for array (top-100 byte for byte), while 4 of the 10 files differ in bytes.

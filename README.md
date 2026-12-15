@@ -107,11 +107,13 @@ table reports a mean); they are tracked in this repository.
 | Sec. 6.2 small-$K$ MUTAG sweep | `experiments/exp_mutag_smallK.py` | — |
 
 Everything in the map is from the v2 code with the radius cap enforced.
-The graph tables read diagram caches built on the cluster; the current
-code does not rebuild about a dozen graph filtrations bit-for-bit on
-other machines (networkx-version dependent). Their SHA-256 hashes are in
-`results/diagram_cache_manifest_sha256.txt`; see `CHANGELOG.md` (rc2,
-"Known, left as is").
+**Known issue in rc2: the graph tables.** Extended and union-H0 graph
+diagrams were cached under one file name, so the graph rows of rc2 mix
+the two modes (MUTAG extended, the other chemical sets union-H0) and the
+graph audits examine the other mode. The cache files used are listed in
+`results/diagram_cache_manifest_sha256.txt`; the fix and re-run tables
+come with the next release candidate. See `CHANGELOG.md` (rc2, "Known,
+left as is").
 
 ### Cluster drivers
 

@@ -67,12 +67,20 @@ applies. Removed as superseded: `push92_rerun.csv`, `push92_folds_rerun.csv`,
 
 ### Known, left as is
 
-- **Graph diagram caches.** The graph tables were computed from diagram caches built on the
-  cluster in 2026-11. The current code does not regenerate about a dozen atomic filtrations
-  of those caches bit-for-bit on other machines (the diagrams depend on the networkx
-  version, and older caches built in 2026-04 use an earlier H1 encoding).
-  `results/diagram_cache_manifest_sha256.txt` lists the SHA-256 of every cache file used;
-  the caches themselves are not shipped in this release candidate.
+- **Graph diagram caches (corrected 2026-12-15; the original rc2 text blamed networkx versions,
+  which is wrong).** Two diagram modes shared one cache file name. In
+  `utils/persistence.graph_to_persistence` the `union_h0` branch returns before the `extended`
+  branch, so the graph pipeline's `extended=True, union_h0=True` (`grid_common.build_graph_diagrams`)
+  computes the union of sub- and superlevel H0 plus sublevel H1, not extended persistence, while
+  the audits' `load_combined_diagrams` asked for true extended persistence; both were cached as
+  `<ds>_<filt>_H0H1_ext.pkl`, and whichever ran first decided what every later reader got. On the
+  shipped cluster caches, MUTAG (and NCI109 hks_t10) hold extended diagrams and COX2, DHFR, PTC,
+  NCI1 and the rest of NCI109 hold union-H0 diagrams; every file matches the current code in one
+  of the two modes. So the rc2 graph rows mix the two modes, and the audits examine the other
+  mode on the four chemical sets. `results/diagram_cache_manifest_sha256.txt` lists those files.
+  The fix (version-tagged, mode-correct cache names; audits on the pipeline's union-H0 diagrams;
+  the paper's text aligned with union-H0) and the re-run graph tables will ship in the next
+  release candidate.
 - `exp_palace_true_nfold.py` and `exp_palace_nfold_kernels.py` (not in this repository, not
   cited by the paper) still call `gudhi.bottleneck_distance`.
 
