@@ -3,14 +3,15 @@
 Reproduction code for the PLACE / PALACE paper pair on certified
 classification of persistence diagrams.
 
-**Version 2.0.0-rc2 (2026-12-13).** The code implements the paper's
+**Version 2.0.0-rc3 (2026-12-16).** The code implements the paper's
 definitions exactly (radius cap, bottleneck-metric FPS, one separation
 scale tau, admissibility), the Orbit5k scripts keep the radius cap, every
-full-diagram bottleneck distance is exact (Hera), and every PALACE table
-was re-run from this code. See [`CHANGELOG.md`](CHANGELOG.md) for each
-correction, its paper reference and its measured consequence. Numbers
-published before 2026-11-08 reproduce only with the v1 code (commit
-`922c9d7`).
+full-diagram bottleneck distance is exact (Hera), graph diagram caches
+are versioned by code and library (rc3: two diagram modes had shared one
+cache name), and every PALACE table was re-run from this code. See
+[`CHANGELOG.md`](CHANGELOG.md) for each correction, its paper reference
+and its measured consequence. Numbers published before 2026-11-08
+reproduce only with the v1 code (commit `922c9d7`).
 
 ## Papers
 
@@ -61,14 +62,13 @@ Run it from the repository root:
 python experiments/test_paper2_definitions.py
 ```
 
-It needs the MUTAG degree + HKS diagram caches
-(`data/diagrams/MUTAG_{degree,hks_t10}_H0H1_ext.pkl`, built by
-`experiments/exp_noninterference_audit.py` from the TU download) and one
+It needs the MUTAG degree + HKS diagram caches (built on first use from
+the TU download, as `data/diagrams/MUTAG_{degree,hks_t10}_H0H1_union_<tag>.pkl`) and one
 Orbit5k top-50 cache (`data/cache/orbit5k_alpha_H1_top50.pkl`, built by
 `experiments/exp_orbit5k_push92.py` or `experiments/exp_orbit5k_best.py`);
 it exits 1 on any FAIL. The
 log of the run behind the current version is
-`results/test_paper2_definitions_2026-12-13.txt` (ALL PASS).
+`results/test_paper2_definitions_2026-12-16.txt` (ALL PASS).
 
 ## Reproduction map (PALACE, current version)
 
@@ -97,9 +97,9 @@ table reports a mean); they are tracked in this repository.
 | Non-interference audit | `experiments/exp_noninterference_audit.py` | `results/paper_II/noninterference_audit.csv`, `results/rerun_exp_noninterference_audit.txt` |
 | Tab. `domain_inflation` | `experiments/exp_domain_inflation.py` | `results/rerun_exp_domain_inflation.txt` |
 | Tab. `h0_joint_feature` | `experiments/exp_pv_joint_feature.py` | `results/rerun_exp_pv_joint_feature.txt` |
-| Code-vs-definitions tests | `experiments/test_paper2_definitions.py` | `results/test_paper2_definitions_2026-12-13.txt` |
+| Code-vs-definitions tests | `experiments/test_paper2_definitions.py` | `results/test_paper2_definitions_2026-12-16.txt` |
 | Tab. `selection_statistics` (selector ranks, post-cap graph run) | `experiments/tab_selection_statistics_postcap.py` (selectors computed by `experiments/analyze_gamma_filt.py`; `experiments/full_selector_hierarchy.py` for all five selectors) | `results/paper_II/tables/tab_selection_statistics_postcap.{csv,tex}` |
-| Tab. `ksigma_sensitivity` (MUTAG, PTC; 3 x 3 (K, sigma) grid) | `experiments/analyze_gamma_filt.py --K <K> --sigma <s>` per cell, aggregated by `experiments/tab_ksigma_capfix.py` | `results/filtration_grid/analysis/ksigma_capfix/`, `results/paper_II/tables/tab_ksigma_capfix.csv` |
+| Tab. `ksigma_sensitivity` (MUTAG, PTC; 3 x 3 (K, sigma) grid) | `experiments/analyze_gamma_filt.py --K <K> --sigma <s>` per cell, aggregated by `experiments/tab_ksigma_capfix.py` | `results/filtration_grid/analysis/ksigma_union/` (MUTAG), `ksigma_capfix/` (PTC), `results/paper_II/tables/tab_ksigma_capfix.csv` |
 | Bottleneck-distance check (GUDHI vs Hera vs brute force) | `experiments/check_bottleneck_exact.py` | — |
 | Orbit5k headline grid | `experiments/exp_orbit5k_best.py` | — |
 | $\hat\gamma$ kernel-margin sanity | `experiments/exp_palace_gamma_sanity.py` | — |
@@ -107,19 +107,19 @@ table reports a mean); they are tracked in this repository.
 | Sec. 6.2 small-$K$ MUTAG sweep | `experiments/exp_mutag_smallK.py` | — |
 
 Everything in the map is from the v2 code with the radius cap enforced.
-**Known issue in rc2: the graph tables.** Extended and union-H0 graph
-diagrams were cached under one file name, so the graph rows of rc2 mix
-the two modes (MUTAG extended, the other chemical sets union-H0) and the
-graph audits examine the other mode. The cache files used are listed in
-`results/diagram_cache_manifest_sha256.txt`; the fix and re-run tables
-come with the next release candidate. See `CHANGELOG.md` (rc2, "Known,
-left as is").
+The graph tables use union-H0 diagrams (sub- and superlevel H0 plus
+sublevel H1). Cache files are named
+`data/diagrams/<ds>_<filt>_H0H1_union_<tag>.pkl`, the tag hashing the
+graph-diagram code and the networkx / gudhi / GraphRicciCurvature
+versions; `results/diagram_cache_manifest_sha256.txt` lists the files
+behind the tables. Build them with `experiments/build_graph_caches.py`.
 
 ### Cluster drivers
 
 `experiments/cluster/` holds the SLURM array scripts of the re-run
 (`wave_q.sbatch`, `wave_q3.sbatch`, `wave_q2b_outer.sbatch`,
-`wave_r.sbatch`, and `wave_jmlr.sbatch` for the rc2 re-runs; account and
+`wave_r.sbatch`, `wave_jmlr.sbatch` for the rc2 re-runs and
+`wave_graph.sbatch` for the rc3 graph re-run; account and
 mail address redacted). They assume the
 private repository's layout (`cluster/` at the root, `PLEB_HOME`, a
 conda environment `pleb-env`); adapt the paths to run them here. The

@@ -35,6 +35,7 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.svm import SVC
 
 from utils.datasets import load_dataset
+from utils.persistence import GRAPH_DIAGRAM_TAG
 from experiments.grid_common import build_graph_diagrams
 from experiments import pool_chemical, pool_social
 from embedding.nonuniform import init_nonuniform_from_data, WeightedLandmarkKernel
@@ -55,7 +56,8 @@ CSV_FIELDS = ['dataset', 'seed', 'fold', 'filt', 'n_train', 'K',
               'rho_mahalanobis',
               'tau_hat', 'rho_nu_hat',
               'wlk_acc',
-              't_embed_s', 't_gram_s', 't_stats_s', 't_tau_s', 't_svm_s']
+              't_embed_s', 't_gram_s', 't_stats_s', 't_tau_s', 't_svm_s',
+              'diagram_tag']
 
 # Cross-class bottleneck subsampling for τ̂.
 TAU_N_PAIRS = 50
@@ -421,13 +423,25 @@ def _auto_L(all_diagrams):
 
 
 def _load_done(out_path):
+    """(seed, fold, filt) rows already in out_path, for resuming. Rows count only if they were computed
+    from diagrams under the current cache tag; a file with rows from another tag (or written before the
+    tag column existed, 2026-12-14) is moved aside to <name>.stale-<tag or untagged> and the run starts
+    afresh. Without this check a rerun silently reprinted older results (notes/graph-cache-collision-2026-12-14.md)."""
     if not out_path.exists():
         return set()
     try:
         df = pd.read_csv(out_path)
     except Exception:
-        return set()
-    if not {'seed', 'fold', 'filt'} <= set(df.columns):
+        df = None
+    tags = set(df['diagram_tag'].astype(str)) if df is not None and 'diagram_tag' in df.columns else set()
+    if df is None or not {'seed', 'fold', 'filt'} <= set(df.columns) or tags != {GRAPH_DIAGRAM_TAG}:
+        if df is not None and len(df) == 0 and 'diagram_tag' in df.columns:
+            return set()
+        old = '+'.join(sorted(tags)) if tags else 'untagged'
+        aside = out_path.with_name(f'{out_path.name}.stale-{old}')
+        out_path.rename(aside)
+        print(f'  {out_path.name}: rows from diagram tag(s) {old}, not {GRAPH_DIAGRAM_TAG}; moved to {aside.name}',
+              flush=True)
         return set()
     return {(int(r.seed), int(r.fold), str(r.filt)) for r in df.itertuples()}
 
@@ -516,6 +530,7 @@ def main():
                 for result in pool_mp.imap_unordered(process_one, jobs, chunksize=1):
                     if result is None:
                         continue
+                    result = {**result, 'diagram_tag': GRAPH_DIAGRAM_TAG}
                     f.write(','.join(str(result.get(k, '')) for k in CSV_FIELDS) + '\n')
                     f.flush()
                     rows_written += 1

@@ -1,6 +1,7 @@
 """tab:ksigma_sensitivity from the post-cap (K, sigma) grid on MUTAG and PTC.
 
-Inputs: results/filtration_grid/analysis/ksigma_capfix/gamma_filt_<ds>_K<K>_sig<s>_seed<S>.csv
+Inputs: results/filtration_grid/analysis/ksigma_union/ (MUTAG) and ksigma_capfix/ (PTC),
+gamma_filt_<ds>_K<K>_sig<s>_seed<S>.csv
 (cluster/wave_jmlr.sbatch tasks 82-171: analyze_gamma_filt.py, clearance cap enforced,
 tau_hat by the exact bottleneck distance (Hera)).
 
@@ -17,7 +18,10 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
-D = ROOT / 'results' / 'filtration_grid' / 'analysis' / 'ksigma_capfix'
+A = ROOT / 'results' / 'filtration_grid' / 'analysis'
+# MUTAG cells from the union-H0 rerun (its old caches held extended diagrams; notes/graph-cache-collision-2026-12-14.md);
+# PTC's caches were already union-H0, so its ksigma_capfix cells stand
+DIRS = {'mutag': A / 'ksigma_union', 'ptc': A / 'ksigma_capfix'}
 OUT = ROOT / 'results' / 'paper_II' / 'tables' / 'tab_ksigma_capfix.csv'
 STATS = ['gamma_over_sqrt_K', 'fisher_kernel_pooled', 'rho_mahalanobis', 'tau_hat', 'rho_nu_hat']
 
@@ -33,7 +37,7 @@ rows = []
 for ds in ('mutag', 'ptc'):
     for K in (100, 200, 500):
         for s in ('1e-4', '1e-3', '1e-2'):
-            fs = sorted(D.glob(f'gamma_filt_{ds}_K{K}_sig{s}_seed*.csv'))
+            fs = sorted(DIRS[ds].glob(f'gamma_filt_{ds}_K{K}_sig{s}_seed*.csv'))
             df = pd.concat([pd.read_csv(f) for f in fs], ignore_index=True)
             g = df.groupby('filt')[STATS + ['wlk_acc']].mean()
             rows.append(dict(dataset=ds.upper(), K=K, sigma=s, n_seed_files=len(fs),

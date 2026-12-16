@@ -1,5 +1,49 @@
 # Changelog
 
+## v2.0.0-rc3 (2026-12-16)
+
+### Correction: graph diagram caches
+
+Two diagram modes shared one cache file name. In `utils/persistence.graph_to_persistence` the `union_h0`
+branch returns before the `extended` branch, so the graph pipeline's `extended=True, union_h0=True`
+(`grid_common.build_graph_diagrams`, used by `analyze_gamma_filt.py`, `exp_outer_test_selected_filt.py`,
+`cert_firing_valid_fps.py`) computes the union of sub- and superlevel ordinary H0 plus sublevel H1, not
+extended persistence, while the audits' `exp_noninterference_audit.load_combined_diagrams` asked for true
+extended persistence. Both were cached as `<ds>_<filt>_H0H1_ext.pkl`, and whichever ran first decided what
+every later reader got: in rc2, MUTAG (all filtrations) and NCI109 hks_t10 held extended diagrams, every
+other graph cache union-H0. The paper's text described extended persistence. Fixes:
+
+1. Cache file names carry `GRAPH_DIAGRAM_TAG`, a hash of the graph section of `utils/persistence.py` and
+   the networkx, gudhi and GraphRicciCurvature versions, and a suffix naming the computed mode (`_union`
+   whenever `union_h0`); a JSON sidecar records the inputs; writes are atomic.
+2. The pipeline's mode, union-H0, is the method (the convention of Zhao and Wang, 2019); the paper's text
+   now describes it, including the pooling of H0 and H1 (and of a multi-descriptor entry's descriptors)
+   into one diagram before the top-50 cut. The audits now read the same union-H0 diagrams.
+3. `analyze_gamma_filt.py` writes the tag on every row and resumes only from rows under the current tag
+   (an older file is moved aside); `merge_seed_files.py` refuses rows under another tag.
+4. New `build_graph_caches.py` builds one (dataset, atomic filtration) per task;
+   `experiments/cluster/wave_graph.sbatch` is the re-run driver.
+
+### Re-run
+
+The new union-H0 caches equal the rc2 files for every filtration of COX2, DHFR, PTC, NCI1, PROTEINS, DD,
+IMDB-B, IMDB-M and NCI109 except hks_t10, so those rows of the graph table are unchanged; MUTAG and NCI109
+were re-run (5 seeds x 10 folds), with MUTAG's certificate firing and audits.
+
+- **Graph table:** MUTAG 84.9 +/- 7.4 (rho-Mah) / 87.5 +/- 7.5 (nested CV), was 83.0 / 86.4; NCI109
+  71.3 +/- 2.1 / 70.3 +/- 1.9 (unchanged within rounding). MUTAG's pool is 45 filtrations (four
+  filtrations gave NaN statistics on its extended diagrams).
+- **Selection statistics:** MUTAG -0.73 / +0.31 / +0.65 (gamma/sqrt K, Fisher, rho-Mah); NCI109
+  -0.10 / +0.45 / +0.89. rho-Mah remains the strongest ranker on 9 of 10 sets.
+- **(K, sigma) grid:** MUTAG cells from `results/filtration_grid/analysis/ksigma_union/`; rho-Mah positive
+  in 17 of 18 cells, weak on MUTAG at sigma = 1e-4.
+- **MUTAG audits:** certificate firing 0 of 11 (controlled radius 177x the threshold), nu-coherence 100%
+  (tau 0.5), cor32 worst-case ratio 55,200x, radius ablation moves 0.53 pp across alpha.
+- PI-GIN MUTAG re-run on the union-H0 diagrams: 85.8 +/- 8.2 (was 85.8 +/- 8.5); `tda_gnn_baseline.csv`.
+
+`results/diagram_cache_manifest_sha256.txt` lists the rc3 caches (the rc2 list is kept as
+`diagram_cache_manifest_rc2_sha256.txt`). Test log: `results/test_paper2_definitions_2026-12-16.txt`.
+
 ## v2.0.0-rc2 (2026-12-13)
 
 Two more defects, both found after rc1, and the re-runs that follow from them. Paper

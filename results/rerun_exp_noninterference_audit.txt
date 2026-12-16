@@ -1,6 +1,6 @@
 
 === MUTAG (degree+hks_t10) ===
-  188 graphs; sizes after top-50: min=13 max=38 median=26
+  188 graphs; sizes after top-50: min=9 max=35 median=21
   Sampled 2000 cross-class pairs
     ...250/2000
     ...500/2000
@@ -12,7 +12,7 @@
   Valid: 1997; skipped: 3
   strict %  (>3, all i≠j):      0.0   strict p25/p50:  0.000 / 0.000
   relaxed-2 (>2, exists i*):    0.1
-  relaxed-1 (>1, exists i*):    0.7   relaxed p25/p50: 0.000 / 0.000
+  relaxed-1 (>1, exists i*):    0.8   relaxed p25/p50: 0.000 / 0.000
   within>2 (new PII):           0.0
   within>4 (PI):                0.0
 
@@ -69,7 +69,7 @@
 
 === Summary ===
 Dataset     Filtration                        n   strict %  rel-2 %  rel-1 %   w>2 %   w>4 %   rp25   rp50
-MUTAG       degree+hks_t10                 1997        0.0      0.1      0.7     0.0     0.0   0.00   0.00
+MUTAG       degree+hks_t10                 1997        0.0      0.1      0.8     0.0     0.0   0.00   0.00
 PTC         degree+betweenness             1975        0.2      4.9     19.7     0.3     0.2   0.00   0.45
 COX2        jaccard+hks_t10                1998        0.0      0.3      3.8     0.0     0.0   0.00   0.00
 DHFR        hks_t10                        1998        0.0      0.3      2.0     0.0     0.0   0.00   0.00

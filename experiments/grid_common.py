@@ -184,7 +184,8 @@ def build_graph_diagrams(dataset_name: str,
             graphs, dataset_name=dataset_name,
             filtration=filt,
             dims=sorted(atomic_dims_needed[filt]),
-            extended=extended, union_h0=union_h0,
+            # union_h0 overrides extended in graph_to_persistence; pass what is computed
+            extended=extended and not union_h0, union_h0=union_h0,
         )
 
     diagrams_per_filt: Dict[str, list] = {}
