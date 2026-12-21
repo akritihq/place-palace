@@ -28,6 +28,9 @@ Corrections from A. D. Silberman's reviews of rc1 (pull request #1, 2026-11-20 a
    prints the number ranked. No number changes.
 6. PALACE's title in the README and `CITATION.cff` is now that of arXiv:2605.04046, and the README
    says which manuscript version the code targets.
+7. `analyze_mahalanobis.py` is now shipped: the Ledoit-Wolf Mahalanobis distance with data-driven
+   shrinkage, from the v1 selection study. The rho-Mah columns of the current tables come from
+   `analyze_gamma_filt.kernel_mahalanobis`, whose ridge is fixed at 0.1 tr(N)/n, not estimated.
 
 ### Re-runs
 

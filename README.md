@@ -106,6 +106,7 @@ table reports a mean); they are tracked in this repository.
 | Non-interference audit | `experiments/exp_noninterference_audit.py` | `results/paper_II/noninterference_audit.csv`, `results/rerun_exp_noninterference_audit.txt` |
 | Tab. `domain_inflation` | `experiments/exp_domain_inflation.py` | `results/rerun_exp_domain_inflation.txt` |
 | Tab. `h0_joint_feature` | `experiments/exp_pv_joint_feature.py` | `results/rerun_exp_pv_joint_feature.txt` |
+| Ledoit-Wolf Mahalanobis selector, reference implementation (v1 study on the uniform grid; not behind a current table) | `experiments/analyze_mahalanobis.py` | — |
 | Uncovered support of the audit configurations (Remark fps_practical) | `experiments/report_uncovered_support.py` | `results/uncovered_support_2026-12-20.txt` |
 | Code-vs-definitions tests | `experiments/test_paper2_definitions.py` | `results/test_paper2_definitions_2026-12-20.txt` |
 | Tab. `selection_statistics` (selector ranks, post-cap graph run) | `experiments/tab_selection_statistics_postcap.py` (selectors computed by `experiments/analyze_gamma_filt.py`; `experiments/full_selector_hierarchy.py` for all five selectors) | `results/paper_II/tables/tab_selection_statistics_postcap.{csv,tex}` |
