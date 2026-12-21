@@ -1,5 +1,57 @@
 # Changelog
 
+## v2.0.0-rc4 (2026-12-20)
+
+Corrections from A. D. Silberman's reviews of rc1 (pull request #1, 2026-11-20 and 2026-12-20).
+
+### Corrections
+
+1. **H0 joint-feature task: label leakage.** `exp_pv_joint_feature.py` fitted the class-aware
+   landmarks, tau and the frame size once, on all 240 diagrams and their labels, and split into
+   folds afterwards. They are now fitted on the training part of each fold.
+2. **Certificate-bound audit.** `exp_certificate_bound_audit.py` had its own FPS (via-diagonal cost
+   summed, the bug of rc1 item 2), its own coordinate function (d_inf in place of d_B), and radii
+   with neither the clip nor the cap. It now uses `init_nonuniform_from_data` and `hard_coords`;
+   landmarks are class-aware, as in the method.
+3. **Domain inflation.** `exp_domain_inflation.py` now applies the cap to both placements. The rc1
+   statement "Domain inflation identical to v1" described an uncapped run.
+4. **Uncovered support.** Under the cap some support points, mostly near the diagonal, lie outside
+   every ball: phi_k(x) = 0 for all k, so they contribute nothing to the embedding, and
+   lambda_0 is exactly 0. The deployed configurations therefore fail the covering premise of
+   `def:sep_radius`, not only condition (i). Theorem nu_rho does not assume admissibility and is
+   unaffected. New `NonUniformEmbedding.uncovered_support`; `admissibility()` and T7 report it.
+   T7 gains a case with lambda_0 > 0 (T7a compared 0 with 0), and T7b no longer prints a stale
+   message.
+5. **Filtration pools.** The graph table's selectors rank the filtrations in each statistics file:
+   45 on COX2, DHFR, MUTAG and PTC (the files are named `full46`), 14 on NCI1 and NCI109, 15 on
+   PROTEINS and DD, 54 on IMDB-B and IMDB-M. The code comment said "full pool"; the script now
+   prints the number ranked. No number changes.
+6. PALACE's title in the README and `CITATION.cff` is now that of arXiv:2605.04046, and the README
+   says which manuscript version the code targets.
+
+### Re-runs
+
+- **H0 joint-feature task** (4 classes, 5 folds, seed 42): alpha 98.8 +/- 1.7 (was 98.8 +/- 2.5),
+  density 75.0 +/- 5.1 (was 73.3 +/- 4.0), concatenation 100.0 +/- 0.0 (was 99.2 +/- 1.7). The
+  leak had not raised the accuracies.
+- **Certificate-bound audit:** the bound holds on 100% of the qualifying pairs on all four sets (was
+  99.9% on DHFR). Ratio p50 / min: MUTAG 8.41 / 1.50, PTC 8.63 / 1.84, COX2 18.58 / 4.06, DHFR
+  13.13 / 2.06 (was 11.23 / 3.00, 13.76 / 3.01, 5.16 / 1.47, 3.38 / 0.77).
+- **Domain inflation:** FPS placement 94.8 +/- 2.4 at every outlier offset (was 94.5 +/- 3.5); the
+  uniform grid falls to chance, 25.0, from offset 4 on (was 48.5 at offsets 4 and 5).
+- **Uncovered support on the run configurations (T7):** 0.2% of the support points on MUTAG and 0.4%
+  on Orbit5k, at most 0.01% of the total persistence. In the certificate-bound audit (K = 64)
+  0.8-3.4% of the points, at most 0.12% of the persistence.
+
+The graph audit and T7 ran with networkx 3.6.1 and gudhi 3.10.1, not the rc3 cluster versions; under
+them the rc3 audit script reproduces its table, with DHFR's ratios moving by about 0.05 at most.
+
+### Known, left as is
+
+- The radii use the Chebyshev nearest-neighbour distance among the landmarks. Using d_B instead
+  changes none of the 200 radii on the three T7 configurations.
+- The "v1 in parentheses" values of rc1's graph table are not the numbers printed in arXiv v1.
+
 ## v2.0.0-rc3 (2026-12-16)
 
 ### Correction: graph diagram caches

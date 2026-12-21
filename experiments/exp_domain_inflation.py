@@ -147,6 +147,8 @@ def build_embedding(positions, L, tau, n_diagram=1):
     np.fill_diagonal(D, np.inf)
     nn = D.min(axis=1)
     radii = np.clip(0.75 * nn, tau / 2.0, 4.0 * tau)
+    # clearance cap r_k <= d_B(p_k, Delta) of eq:config_def, for both placements; missing until rc3
+    radii = np.minimum(radii, np.maximum((positions[:, 1] - positions[:, 0]) / 2.0, 0.0))
     weights = np.full(K, 1.0 / np.sqrt(K))
     return NonUniformEmbedding(
         positions=positions, radii=radii, weights=weights,

@@ -111,17 +111,18 @@ def diagrams(pts_per_cloud, mode):
 
 
 def run_one(pts_per_cloud, y, mode, seed=SEED):
+    """5-fold accuracy.  The frame size L, tau and the class-aware landmarks are fitted on the
+    training diagrams and labels of each fold.  Until rc3 they were fitted once on all 240
+    diagrams and labels, before the split, so test labels shaped the features."""
     diags = diagrams(pts_per_cloud, mode)
-    L = max((d[:, 1].max() for d in diags if len(d) > 0), default=1.0) * 1.1
-    diagrams_by_class = [[d for d, lab in zip(diags, y) if lab == c]
-                         for c in sorted(set(y))]
-    model = init_nonuniform_from_data(diagrams_by_class, K=K_LANDMARKS, L=L,
-                                       seed=seed)
-    X = np.stack([model.embed(d) for d in diags])
     skf = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=seed)
     accs = []
     from sklearn.metrics.pairwise import euclidean_distances
-    for tr, te in skf.split(X, y):
+    for tr, te in skf.split(np.zeros(len(y)), y):
+        L = max((diags[i][:, 1].max() for i in tr if len(diags[i]) > 0), default=1.0) * 1.1
+        by_class = [[diags[i] for i in tr if y[i] == c] for c in sorted(set(y))]
+        model = init_nonuniform_from_data(by_class, K=K_LANDMARKS, L=L, seed=seed)
+        X = np.stack([model.embed(d) for d in diags])
         sigma = max(float(np.median(euclidean_distances(X[tr], X[tr]))), 1e-3)
         Gtr = np.exp(-euclidean_distances(X[tr], X[tr])**2 / (2 * sigma**2))
         Gte = np.exp(-euclidean_distances(X[te], X[tr])**2 / (2 * sigma**2))

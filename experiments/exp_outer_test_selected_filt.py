@@ -154,10 +154,13 @@ def main():
             filt = str(sub.loc[sub[col].idxmax(), 'filt'])
             picks.setdefault((int(seed), int(fold), filt), []).append(name)
     print(f'{ds}: {ana.seed.nunique()} seeds x {ana.fold.nunique()} folds; '
-          f'{len(picks)} distinct (fold, filt) embeddings to fit', flush=True)
+          f'{ana.filt.nunique()} filtrations ranked; {len(picks)} distinct (fold, filt) embeddings to fit', flush=True)
 
     graphs, labels = load_dataset(ds); labels = np.array(labels)
-    pool = _POOL_MODULE[ds].POOL   # full pool, as in the *_full46 analysis runs
+    # Diagrams are built for every POOL entry, but the selection above only ranks the filtrations in
+    # the statistics file: 45 on COX2, DHFR, MUTAG and PTC (despite the "full46" file names), 14 on
+    # NCI1 and NCI109, 15 on PROTEINS and DD, 54 on IMDB-B and IMDB-M.
+    pool = _POOL_MODULE[ds].POOL
     t0 = time.time()
     dgms_per_filt = build_graph_diagrams(dataset_name=ds, graphs=graphs, pool=pool,
                                          extended=True, union_h0=True)

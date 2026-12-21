@@ -247,6 +247,10 @@ class NonUniformEmbedding:
         """
         Compute Lebesgue number lambda_0 from training diagrams
         (Lemma 1, Paper II).
+
+        Returns exactly 0.0 when some support point lies outside every ball: the balls then do
+        not cover the support, which is the premise of def:sep_radius.  uncovered_support
+        measures how much of the support that is.
         """
         lambda_0 = np.inf
         for pts in pts_list:
@@ -262,11 +266,30 @@ class NonUniformEmbedding:
                 lambda_0 = min(lambda_0, np.min(max_depth_per_pt))
         return lambda_0 if np.isfinite(lambda_0) else 0.0
 
+    def uncovered_support(self, pts_list: List[np.ndarray]) -> dict:
+        """Support points outside every landmark ball, i.e. with phi_k(x) = 0 for all k, which
+        contribute nothing to the embedding.  'points' is their fraction of the support points,
+        'persistence' their fraction of the total persistence, 'max_pers' the largest
+        half-persistence among them (0.0 if there are none)."""
+        pts = [self._clip(p) for p in pts_list]
+        pts = [p for p in pts if len(p) > 0]
+        if not pts:
+            return {"points": 0.0, "persistence": 0.0, "max_pers": 0.0}
+        pts = np.vstack(pts)
+        pers = (pts[:, 1] - pts[:, 0]) / 2.0
+        out = np.concatenate([
+            (self.radii[:, np.newaxis] - d_B1_batch(self.positions, chunk)).max(axis=0) <= 0
+            for chunk in np.array_split(pts, max(1, len(pts) // 20000))])
+        return {"points": float(out.mean()),
+                "persistence": float(pers[out].sum() / pers.sum()) if pers.sum() > 0 else 0.0,
+                "max_pers": float(pers[out].max()) if out.any() else 0.0}
+
     def admissibility(self, tau: float, pts_list: Optional[List[np.ndarray]] = None) -> dict:
         """tau-admissibility of Paper II Definition sep_radius, on the training support:
              (i)  lambda_0(L) >= tau/4,
              (ii) r_k <= (tau + lambda_0)/2 for every landmark.
-        pts_list defaults to the support stored by init_nonuniform_from_data."""
+        pts_list defaults to the support stored by init_nonuniform_from_data.
+        'uncovered' reports uncovered_support, which tells a shallow cover from no cover."""
         if pts_list is None:
             if getattr(self, "_support", None) is None:
                 raise ValueError("pass the training diagrams (pts_list) or build via init_nonuniform_from_data")
@@ -274,7 +297,8 @@ class NonUniformEmbedding:
         lam = self.lebesgue_number(pts_list)
         ii = self.radii <= (tau + lam) / 2.0
         return {"lambda_0": lam, "i": bool(lam >= tau / 4.0), "ii_frac": float(ii.mean()),
-                "admissible": bool(lam >= tau / 4.0 and ii.all())}
+                "admissible": bool(lam >= tau / 4.0 and ii.all()),
+                "uncovered": self.uncovered_support(pts_list)}
 
     def is_admissible(self, tau: float, pts_list: Optional[List[np.ndarray]] = None) -> bool:
         """Definition sep_radius exactly (before 2026-11-08 this checked a different predicate:

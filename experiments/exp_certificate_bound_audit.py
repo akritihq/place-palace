@@ -2,25 +2,24 @@
 experiments/exp_certificate_bound_audit.py
 ------------------------------------------
 
-Audit the *conclusion* of Theorem 2.6 (the non-uniform distortion
-certificate of Paper II / Prop 2.1(b) of Paper I) on cross-class pairs
-of chemical-graph diagrams, *regardless* of whether the proof's
-non-interference hypothesis is met.
+Audit the *conclusion* of the non-uniform distortion certificate of Paper II
+(thm:nu_rho) on cross-class pairs of chemical-graph diagrams, *regardless* of
+whether the hypotheses are met.
 
 For a fixed dataset, we:
-  1. Run FPS on training diagram points to get a configuration LC
-     (positions, uniform radii, equal weights w_k = K^{-1/2}).
-  2. Set τ from the FPS step distance so LC is τ-admissible.
-  3. For each cross-class pair (A, B) with d_b(A, B) ≥ τ, compute
-        ‖Φ(A) - Φ(B)‖_2     (sum-pool embedding under LC),
-        ρ_ν(τ; LC) = τ/(4√K),
-        ratio = ‖Φ(A) - Φ(B)‖_2 / ρ_ν.
-  4. Report fraction with ratio ≥ 1 and percentile distribution.
+  1. Build the PALACE configuration with init_nonuniform_from_data (class-aware
+     d_B FPS, radii alpha x NN distance clipped to [tau_c/2, 4 tau_c] with tau_c the
+     median half-persistence, clearance cap, equal weights w_k = K^{-1/2}).
+  2. Set the separation scale tau at a low percentile of the exact cross-class d_B.
+  3. For each cross-class pair (A, B) with d_B(A, B) >= tau, compute on the paper's scale
+        ||Phi(A) - Phi(B)||_2, with Phi_k = w_k phi_k from hard_coords,
+        rho_nu = (tau/4) min{w_k : r_k >= tau/4},
+        ratio = ||Phi(A) - Phi(B)||_2 / rho_nu.
+  4. Report the fraction with ratio >= 1 and the percentiles of the ratio, with the number
+     of active landmarks (r_k >= tau/4) and the support left outside every ball.
 
-The proof of Theorem 2.6 only goes through under non-interference,
-which the §6 audit shows is essentially never met on these datasets.
-This script asks the empirical version: does the *conclusion* of the
-theorem hold anyway?
+Until rc3 this script had its own FPS (via-diagonal cost summed), its own coordinate
+function (d_inf in place of d_B), and radii with neither the clip nor the cap.
 
 Output: results/paper_II/certificate_bound_audit.csv
 """
@@ -35,6 +34,7 @@ import pickle
 
 import numpy as np
 
+from embedding.nonuniform import hard_coords, init_nonuniform_from_data
 from utils.datasets import load_tu_dataset
 
 from exp_noninterference_audit import (
@@ -47,72 +47,8 @@ from exp_noninterference_audit import (
 
 # --- New configuration --------------------------------------------------
 K_LANDMARKS = 64           # configuration size
-ALPHA_RADIUS = 0.75        # radii = α × nearest-neighbour landmark distance
+ALPHA_RADIUS = 0.75        # radii = α × nearest-neighbour landmark distance, then clip and cap
 TAU_PERCENTILE = 25        # τ from this percentile of d_b values
-
-# ----------------------------------------------------------------------
-# FPS + admissible configuration
-# ----------------------------------------------------------------------
-def fps_landmarks(pts: np.ndarray, K: int, seed: int = 0) -> np.ndarray:
-    """Greedy farthest-point sampling under the bottleneck-on-D_1 distance."""
-    rng = np.random.default_rng(seed)
-    M = len(pts)
-    if M <= K:
-        return pts.copy()
-
-    selected = [int(rng.integers(M))]
-    min_dists = np.full(M, np.inf)
-
-    for _ in range(K - 1):
-        last = pts[selected[-1]]
-        d = np.max(np.abs(pts - last[np.newaxis, :]), axis=1)
-        pers_last = (last[1] - last[0]) / 2.0
-        pers_pts = (pts[:, 1] - pts[:, 0]) / 2.0
-        d_via = pers_last + pers_pts
-        d_B = np.minimum(d, d_via)
-        min_dists = np.minimum(min_dists, d_B)
-        selected.append(int(np.argmax(min_dists)))
-
-    return pts[selected]
-
-
-def build_configuration(diagrams: list[np.ndarray],
-                        K: int = K_LANDMARKS,
-                        alpha: float = ALPHA_RADIUS,
-                        seed: int = 0):
-    """Run FPS on the union of all valid diagram points; uniform-α radii."""
-    chunks = [D[D[:, 1] > D[:, 0]] for D in diagrams if len(D) > 0]
-    chunks = [c for c in chunks if len(c) > 0]
-    if not chunks:
-        return None
-    pts = np.vstack(chunks)
-    positions = fps_landmarks(pts, K, seed=seed)
-    K_actual = len(positions)
-
-    if K_actual > 1:
-        D = np.max(
-            np.abs(positions[:, None, :] - positions[None, :, :]),
-            axis=2,
-        )
-        np.fill_diagonal(D, np.inf)
-        nn_dists = D.min(axis=1)
-        radii = alpha * nn_dists
-    else:
-        radii = np.array([1.0])
-    return positions, radii, K_actual
-
-
-def phi_coords(positions: np.ndarray, radii: np.ndarray,
-               A: np.ndarray) -> np.ndarray:
-    """φ_k(A) = sum_{a ∈ A} max(r_k - d_inf(p_k, a), 0)."""
-    if len(A) == 0:
-        return np.zeros(len(positions))
-    d = np.max(
-        np.abs(positions[:, None, :] - A[None, :, :]),
-        axis=2,
-    )  # (K, m)
-    return np.maximum(radii[:, None] - d, 0.0).sum(axis=1)
-
 
 # ----------------------------------------------------------------------
 # Per-dataset audit
@@ -123,20 +59,21 @@ def audit_dataset(name: str, filtrations: list[str], n_pairs: int,
     diagrams = load_combined_diagrams(name, filtrations)
     diagrams = filter_topN(diagrams, N_MAX)
 
-    cfg = build_configuration(diagrams, K=K_LANDMARKS, seed=SEED)
-    if cfg is None:
-        print(f"  No valid points; skipping")
-        return None
-    positions, radii, K = cfg
-    print(f"  Configuration: K={K} landmarks, "
-          f"radii ∈ [{radii.min():.4f}, {radii.max():.4f}], "
-          f"median {np.median(radii):.4f}")
-
     label_name = "PTC_MR" if name == "PTC" else name
     _, labels = load_tu_dataset(label_name)
     n_g = min(len(diagrams), len(labels))
     diagrams = diagrams[:n_g]
-    labels = labels[:n_g]
+    labels = np.asarray(labels[:n_g])
+
+    L = 1.1 * max(float(d[:, 1].max()) for d in diagrams if len(d) > 0)
+    by_class = [[diagrams[i] for i in range(n_g) if labels[i] == c] for c in np.unique(labels)]
+    emb = init_nonuniform_from_data(by_class, K=K_LANDMARKS, L=L, seed=SEED, alpha=ALPHA_RADIUS)
+    positions, radii, weights, K = emb.positions, emb.radii, emb.weights, emb.K
+    uncovered = emb.uncovered_support(diagrams)
+    print(f"  Configuration: K={K} landmarks, "
+          f"radii ∈ [{radii.min():.4f}, {radii.max():.4f}], "
+          f"median {np.median(radii):.4f}; outside every ball: {100*uncovered['points']:.1f}% of points, "
+          f"{100*uncovered['persistence']:.2f}% of persistence")
 
     # Sample cross-class pairs
     pairs = []
@@ -166,10 +103,9 @@ def audit_dataset(name: str, filtrations: list[str], n_pairs: int,
         delta, _ = bottleneck_distance_with_matching(diagrams[i], diagrams[j])
         if delta <= 0:
             continue
-        phi_A = phi_coords(positions, radii, diagrams[i])
-        phi_B = phi_coords(positions, radii, diagrams[j])
-        # equal weights w_k = K^{-1/2}: ‖Φ(A) - Φ(B)‖ = ‖φ(A) - φ(B)‖ / √K
-        phi_norm = float(np.linalg.norm(phi_A - phi_B) / np.sqrt(K))
+        phi_A = hard_coords(positions, radii, emb._clip(diagrams[i]))
+        phi_B = hard_coords(positions, radii, emb._clip(diagrams[j]))
+        phi_norm = float(np.linalg.norm(weights * (phi_A - phi_B)))    # paper scale, no 2^{-n-1/2}
         deltas.append(delta)
         phi_norms.append(phi_norm)
 
@@ -181,7 +117,11 @@ def audit_dataset(name: str, filtrations: list[str], n_pairs: int,
 
     # τ from a low percentile so most pairs qualify as τ-separated
     tau = float(np.percentile(deltas, TAU_PERCENTILE))
-    rho_nu = tau / (4.0 * np.sqrt(K))
+    active = radii >= tau / 4.0
+    if not active.any():
+        print(f"  no landmark has r_k >= tau/4 = {tau/4:.4f}: rho_nu undefined; skipping")
+        return None
+    rho_nu = float(tau / 4.0 * weights[active].min())
 
     qualifying = deltas >= tau
     n_qual = int(qualifying.sum())
@@ -203,9 +143,12 @@ def audit_dataset(name: str, filtrations: list[str], n_pairs: int,
         "ratio_p75":    float(np.percentile(ratios, 75)),
         "ratio_min":    float(ratios.min()),
         "ratio_mean":   float(ratios.mean()),
+        "n_active":     int(active.sum()),
+        "uncovered_points_pct": 100.0 * uncovered["points"],
+        "uncovered_persistence_pct": 100.0 * uncovered["persistence"],
     }
     print(f"  τ (p{TAU_PERCENTILE}):     {tau:.4f}")
-    print(f"  ρ_ν = τ/(4√K): {rho_nu:.4f}")
+    print(f"  ρ_ν:           {rho_nu:.4f}   ({int(active.sum())}/{K} landmarks active)")
     print(f"  qualifying:    {n_qual}/{len(deltas)}")
     print(f"  bound holds:   {summary['bound_holds_pct']:.1f}%")
     print(f"  ratio p25/p50/p75: "

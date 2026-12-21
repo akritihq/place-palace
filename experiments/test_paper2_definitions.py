@@ -15,8 +15,9 @@ T4  eq:config_def radius cap r_k <= d_B(p_k, Delta) on the paper's run configura
 T5  eq:upper_distortion ||Phi(A)-Phi(B)|| <= N_max d_B(A,B): holds under the cap, and a
     constructive violation without it
 T6  FPS runs in d_B (eq:fps_rule): code's sum-via-diagonal vs the max of eq:db_single
-T7  lebesgue_number == eq:lebesgue (brute force); def:sep_radius admissibility of run configs;
-    is_admissible vs def:sep_radius
+T7  lebesgue_number == eq:lebesgue (brute force), on a cover with lambda_0 > 0 as well as on one
+    that misses support points; uncovered_support vs brute force; def:sep_radius admissibility
+    and uncovered support of the run configs; is_admissible vs def:sep_radius
 T8  Thm nu_rho on real cross-class pairs (exact d_B via Hera, exact Def nu_coherence_pII)
     and the audit script's approximations against it
 T9  certificate radii in grid_common / recompute_cert_firing_quarter == the paper's formulas
@@ -184,11 +185,25 @@ def test_T7(configs, rng):
     ref = min(max(max(r - db_pts(p, x), 0) for p, r in zip(sub.positions, sub.radii)) for x in allp)
     ref = ref if ref > 0 else 0.0
     check("T7a lebesgue_number == eq:lebesgue (brute force)", abs(lam - ref) < 1e-12, f"{lam:.5f} vs {ref:.5f}")
+    # the case above misses support points, so it compares 0 with 0; repeat on the points inside
+    # some ball, where lambda_0 > 0
+    depth = np.array([max(r - db_pts(p, x) for p, r in zip(sub.positions, sub.radii)) for x in allp])
+    cov = allp[depth > 0]
+    lam_c, ref_c = sub.lebesgue_number([cov]), float(depth[depth > 0].min())
+    check("T7a' the same on a covered support (lambda_0 > 0)", ref_c > 0 and abs(lam_c - ref_c) < 1e-12,
+          f"{lam_c:.3e} vs {ref_c:.3e} on {len(cov)} points")
+    unc = sub.uncovered_support(pts_list)["points"]
+    check("T7c uncovered_support == brute force", abs(unc - (depth <= 0).mean()) < 1e-12,
+          f"{100*unc:.1f}% vs {100*(depth <= 0).mean():.1f}% of points outside every ball")
     mism = []
     for name, emb, D in configs:
         pts_list = [emb._clip(d) for d in D]
         lam = emb.lebesgue_number(pts_list)
         pers_all = np.concatenate([(p[:, 1] - p[:, 0]) / 2 for p in pts_list if len(p)])
+        u = emb.uncovered_support(pts_list)
+        print(f"       {name} | outside every ball: {100*u['points']:.1f}% of support points, "
+              f"{100*u['persistence']:.2f}% of total persistence, half-persistence up to "
+              f"{u['max_pers']/float(np.median(pers_all)):.2f} tau")
         for tname, tau in (("tau=median half-persistence (code clip, protocol table)", float(np.median(pers_all))),
                            ("tau=median radius (Algorithm box, audit)", float(np.median(emb.radii)))):
             i_ok = lam >= tau / 4
@@ -198,7 +213,7 @@ def test_T7(configs, rng):
                   f"(ii) r_k<=(tau+lambda_0)/2 holds for {100*ii:.0f}% of landmarks  | code is_admissible={code_adm}")
             mism.append(code_adm != (i_ok and ii == 1.0))
     check("T7b is_admissible implements def:sep_radius", not any(mism),
-          f"disagrees with (i)+(ii) in {sum(mism)}/{len(mism)} (config, tau) cases: it checks min r>=gamma, max r<=4tau, rho_nu>gamma instead")
+          f"disagrees with (i)+(ii) in {sum(mism)}/{len(mism)} (config, tau) cases")
 
 
 def test_T8(emb, D, y, tau, n_pairs=600, seed=0):
