@@ -1,0 +1,4 @@
+MUTAG  K=200 tau=0.5000 lambda_0=0.0000  (i) False  (ii) holds for 99.0% of landmarks  outside every ball: 0.23% of points, 0.000% of total persistence
+PTC    K=200 tau=0.5000 lambda_0=0.0000  (i) False  (ii) holds for 100.0% of landmarks  outside every ball: 1.21% of points, 0.017% of total persistence
+COX2   K=200 tau=0.0618 lambda_0=0.0000  (i) False  (ii) holds for 95.0% of landmarks  outside every ball: 0.25% of points, 0.002% of total persistence
+DHFR   K=200 tau=0.0533 lambda_0=0.0000  (i) False  (ii) holds for 98.0% of landmarks  outside every ball: 0.92% of points, 0.006% of total persistence

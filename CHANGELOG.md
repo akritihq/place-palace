@@ -40,7 +40,9 @@ Corrections from A. D. Silberman's reviews of rc1 (pull request #1, 2026-11-20 a
 - **Domain inflation:** FPS placement 94.8 +/- 2.4 at every outlier offset (was 94.5 +/- 3.5); the
   uniform grid falls to chance, 25.0, from offset 4 on (was 48.5 at offsets 4 and 5).
 - **Uncovered support on the run configurations (T7):** 0.2% of the support points on MUTAG and 0.4%
-  on Orbit5k, at most 0.01% of the total persistence. In the certificate-bound audit (K = 64)
+  on Orbit5k, at most 0.01% of the total persistence. On the four sets of the nu-coherence audit
+  (K = 200, `report_uncovered_support.py`) 0.2-1.2% of the points, at most 0.02% of the persistence,
+  with lambda_0 = 0 on each. In the certificate-bound audit (K = 64)
   0.8-3.4% of the points, at most 0.12% of the persistence.
 
 The graph audit and T7 ran with networkx 3.6.1 and gudhi 3.10.1, not the rc3 cluster versions; under
