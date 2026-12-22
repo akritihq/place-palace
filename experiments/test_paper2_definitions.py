@@ -22,6 +22,7 @@ T8  Thm nu_rho on real cross-class pairs (exact d_B via Hera, exact Def nu_coher
     and the audit script's approximations against it
 T9  certificate radii in grid_common / recompute_cert_firing_quarter == the paper's formulas
 T10 Orbit5k scripts keep the clearance cap after rebuilding radii
+T11 kernel_mahalanobis == def:kernel_mah with sklearn's Ledoit-Wolf covariance
 """
 from __future__ import annotations
 
@@ -285,6 +286,28 @@ def test_T10(Do, yo):
               f"{100 * viol:.1f}% of landmarks exceed d_B(p_k, Delta)")
 
 
+
+def test_T11():
+    """On a linear kernel V_m is the feature space (n > p), so the gram version must equal the
+    explicit one; with p > n the images span n dimensions and LW runs in a basis of V_m."""
+    from sklearn.covariance import LedoitWolf
+    from analyze_gamma_filt import kernel_mahalanobis
+    r = np.random.default_rng(1)
+    for n, p, k in ((90, 12, 2), (91, 25, 3), (60, 90, 2)):
+        y = np.arange(n) % k
+        X = r.normal(size=(n, p)) * np.geomspace(4, 0.1, p) + 0.5 * np.outer(y, r.normal(size=p))
+        G = X @ X.T
+        Z = X @ np.linalg.svd(X, full_matrices=False)[2].T          # coordinates in V_m
+        mu = np.array([Z[y == c].mean(0) for c in range(k)])
+        lw = LedoitWolf(assume_centered=True).fit(Z - mu[y])
+        ref = min(math.sqrt((mu[a] - mu[b]) @ np.linalg.solve(lw.covariance_, mu[a] - mu[b]))
+                  for a in range(k) for b in range(a + 1, k))
+        got, a = kernel_mahalanobis(G, y, k)
+        check(f"T11 kernel_mahalanobis == def:kernel_mah with sklearn LedoitWolf [n={n}, p={p}, k={k}]",
+              abs(got / ref - 1) < 1e-8 and abs(a - lw.shrinkage_) < 1e-8,
+              f"margin {got:.6f} vs {ref:.6f}; shrinkage {a:.6f} vs {lw.shrinkage_:.6f}")
+
+
 if __name__ == "__main__":
     rng = np.random.default_rng(0)
     Dm, ym = load_mutag(); Do, yo = load_orbit()
@@ -303,5 +326,6 @@ if __name__ == "__main__":
     test_T8(emb, Dm, ym, tau=float(emb.tau))
     test_T9()
     test_T10(Do, yo)
+    test_T11()
     print(f"\n{'ALL PASS' if not FAIL else str(len(FAIL)) + ' FAILED: ' + '; '.join(FAIL)}")
     sys.exit(1 if FAIL else 0)

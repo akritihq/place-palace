@@ -22,6 +22,9 @@ for ds in args:
     if not parts:
         print(f"{ds}: no per-seed files"); continue
     df = pd.concat([pd.read_csv(f) for f in parts], ignore_index=True)
+    if "lw_shrinkage" not in df.columns or df["lw_shrinkage"].isna().all():
+        sys.exit(f"{ds}: the per-seed files hold the fixed-ridge rho_mahalanobis used until 2026-12-21; the merged "
+                 "file was updated by recompute_rho_mah.py and must not be rebuilt from them")
     # every row must come from diagrams under the current cache tag (analyze_gamma_filt writes it);
     # a per-seed file left over from an earlier run, e.g. by a failed task, would otherwise be merged
     tags = df["diagram_tag"].astype(str) if "diagram_tag" in df.columns else pd.Series(["untagged"] * len(df))

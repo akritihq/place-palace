@@ -28,11 +28,27 @@ Corrections from A. D. Silberman's reviews of rc1 (pull request #1, 2026-11-20 a
    prints the number ranked. No number changes.
 6. PALACE's title in the README and `CITATION.cff` is now that of arXiv:2605.04046, and the README
    says which manuscript version the code targets.
-7. `analyze_mahalanobis.py` is now shipped: the Ledoit-Wolf Mahalanobis distance with data-driven
-   shrinkage, from the v1 selection study. The rho-Mah columns of the current tables come from
-   `analyze_gamma_filt.kernel_mahalanobis`, whose ridge is fixed at 0.1 tr(N)/n, not estimated.
+7. **The rho-Mah selector is the paper's.** `analyze_gamma_filt.kernel_mahalanobis` regularized the
+   pooled within-class scatter with a fixed ridge, 0.1 tr(N)/n, on the expansion coefficients
+   (kept as `kernel_mahalanobis_ridge`). `def:kernel_mah` defines the Ledoit-Wolf covariance on the
+   span V_m of the training images, with the shrinkage estimated from the data; the function now
+   computes that, and test T11 checks it against `sklearn.covariance.LedoitWolf`. New
+   `recompute_rho_mah.py` replaced the column in the stored statistics files, refusing any row whose
+   stored gamma-hat it could not reproduce (Pegasus run, `cluster/wave_lw.sbatch`; every row
+   reproduced). The files keep the old values as `rho_mahalanobis_ridge` and add `lw_shrinkage`.
+   `merge_seed_files.py` refuses to rebuild them from the per-seed files, which still hold the old
+   column.
+8. `analyze_mahalanobis.py` is now shipped: the Ledoit-Wolf distance on explicit features, from the v1
+   selection study on the uniform grid. No current table uses it.
 
 ### Re-runs
+
+- **rho-Mah selector** (item 7): the pick changes on DHFR (41 of 50 folds), PTC (39), DD and IMDB-M
+  (33 each), IMDB-B (8) and MUTAG (3), and nowhere else. Graph table, rho-Mah column: DHFR 76.0 +/- 4.7
+  (was 75.7), MUTAG 84.7 +/- 7.6 (84.9), PTC 61.2 +/- 9.5 (60.2), DD 76.0 +/- 3.2 (75.8), IMDB-B
+  65.9 +/- 4.6 (65.5), IMDB-M 43.0 +/- 3.6 (43.2). Selection statistics: rho-Mah is positive on all ten
+  sets (+0.54 to +0.96) and the strongest of the three rankers on seven (was nine): Fisher_ker is
+  stronger on PROTEINS and IMDB-B. (K, sigma) grid: rho-Mah positive in all 18 cells (was 17).
 
 - **H0 joint-feature task** (4 classes, 5 folds, seed 42): alpha 98.8 +/- 1.7 (was 98.8 +/- 2.5),
   density 75.0 +/- 5.1 (was 73.3 +/- 4.0), concatenation 100.0 +/- 0.0 (was 99.2 +/- 1.7). The

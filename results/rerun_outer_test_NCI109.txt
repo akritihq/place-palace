@@ -1,5 +1,5 @@
-NCI109: 5 seeds x 10 folds; 121 distinct (fold, filt) embeddings to fit
-  diagrams ready in 3.9s, L=42.900
+NCI109: 5 seeds x 10 folds; 14 filtrations ranked; 121 distinct (fold, filt) embeddings to fit
+  diagrams ready in 4.9s, L=42.900
   12/121
   24/121
   36/121
@@ -10,7 +10,7 @@ NCI109: 5 seeds x 10 folds; 121 distinct (fold, filt) embeddings to fit
   96/121
   108/121
   120/121
-wrote <PLEB_HOME>/results/filtration_grid/analysis/outer_test_selected_nci109.csv
+wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_nci109.csv
 
 === NCI109: outer-fold test accuracy (mean ± sd over seed x fold) ===
   mah      n= 50  test  71.3 ±  2.1   (inner-CV at pick  70.6)   top filts: {'deg+betw': 50}

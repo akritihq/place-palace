@@ -53,7 +53,7 @@ C_GRID              = [0.01, 0.1, 1.0, 10.0, 100.0]
 CSV_FIELDS = ['dataset', 'seed', 'fold', 'filt', 'n_train', 'K',
               'gamma_hat', 'gamma_over_sqrt_K',
               'sigma_pool', 'fisher_kernel', 'fisher_kernel_pooled',
-              'rho_mahalanobis',
+              'rho_mahalanobis', 'lw_shrinkage',
               'tau_hat', 'rho_nu_hat',
               'wlk_acc',
               't_embed_s', 't_gram_s', 't_stats_s', 't_tau_s', 't_svm_s',
@@ -140,8 +140,69 @@ def pooled_kernel_variance(G, labels, n_classes):
     return float(weighted / total_n) if total_n > 0 else float('nan')
 
 
-def kernel_mahalanobis(G, labels, n_classes, shrinkage=0.1):
-    """Minimum pairwise kernel-Mahalanobis margin between class means.
+def kernel_mahalanobis(G, labels, n_classes, shrinkage=None):
+    """Kernel-Mahalanobis margin of Paper II (def:kernel_mah, rem:Vm_wlog) from the training gram:
+
+        min over class pairs of sqrt( <d, S^{-1} d> ),   d = mu_c - mu_c',
+        S = (1 - a) S_hat + a tr(S_hat)/dim(V_m) I   on V_m = span of the training images,
+
+    S_hat the pooled within-class covariance (1/n) sum_i (x_i - mu_{y_i})(x_i - mu_{y_i})^T and a the
+    Ledoit-Wolf (2004) intensity estimated from the same gram, or `shrinkage` if given.
+    Returns (margin, a).  Equals sklearn.covariance.LedoitWolf on explicit features (test T11).
+
+    Until 2026-12-21 the tables used kernel_mahalanobis_ridge below."""
+    nan = (float('nan'), float('nan'))
+    G = np.asarray(G, dtype=np.float64); labels = np.asarray(labels)
+    classes = [c for c in range(n_classes) if (labels == c).sum() >= 2]
+    if len(classes) < 2 or not np.isfinite(G).all():
+        return nan
+    keep = np.isin(labels, classes)
+    G = G[np.ix_(keep, keep)]; y = labels[keep]; n = len(y)
+
+    def center(M):                                  # subtract the class mean of the rows
+        M = M.copy()
+        for c in classes:
+            i = y == c
+            M[i] -= M[i].mean(axis=0)
+        return M
+
+    HG = center(G)                                  # <x_i - mu_{y_i}, x_j>
+    Gc = center(HG.T) / n                           # gram of the centred images, over n
+    Gc = (Gc + Gc.T) / 2.0
+    ev = np.linalg.eigvalsh(G)
+    dim = int((ev > ev[-1] * n * np.finfo(float).eps).sum())
+    tr = float(np.trace(Gc))
+    if tr <= 0 or dim == 0:
+        return nan
+    fro2 = float((Gc * Gc).sum())
+    if shrinkage is None:
+        delta2 = fro2 - tr ** 2 / dim               # n-free forms of LW's d^2 and b^2, both times dim
+        beta2 = float(((n * np.diag(Gc)) ** 2).sum()) / n ** 2 - fro2 / n
+        a = min(max(beta2, 0.0), delta2) / delta2 if delta2 > 0 else 1.0
+    else:
+        a = float(shrinkage)
+    if a <= 0:                                      # S_hat alone is singular on V_m
+        return float('nan'), a
+    ridge = a * tr / dim
+    b = (1.0 - a) / ridge
+
+    from scipy.linalg import cho_factor, cho_solve
+    chol = cho_factor(np.eye(n) + b * Gc, lower=True)
+    best = np.inf
+    for i, c in enumerate(classes):
+        for c2 in classes[i+1:]:
+            v = (y == c) / (y == c).sum() - (y == c2) / (y == c2).sum()
+            u = HG @ v                              # <x_i - mu_{y_i}, d>
+            best = min(best, (v @ G @ v - b * (u @ cho_solve(chol, u)) / n) / ridge)   # Woodbury
+    return float(np.sqrt(max(best, 0.0))), float(a)
+
+
+def kernel_mahalanobis_ridge(G, labels, n_classes, shrinkage=0.1):
+    """The selector behind the rho_Mah columns up to v2.0.0-rc4, kept for the record.  It is not the
+    Ledoit-Wolf margin of the paper: the ridge is fixed (0.1 tr(N)/n) and acts on the expansion
+    coefficients (Mika et al. 1999), not on V_m.
+
+    Minimum pairwise kernel-Mahalanobis margin between class means.
 
     ρ_Mah(c,c') = √[ (m_c - m_{c'})^T (N + λI)^{-1} (m_c - m_{c'}) ]
 
@@ -352,7 +413,7 @@ def process_one(job):
         gamma_hat = empirical_gamma(G, tr_labels, n_classes)
         sigma_pool = pooled_kernel_variance(G, tr_labels, n_classes)
         fisher, fisher_pool = kernel_fisher_ratio(G, tr_labels, n_classes)
-        rho_mah = kernel_mahalanobis(G, tr_labels, n_classes, shrinkage=0.1)
+        rho_mah, lw = kernel_mahalanobis(G, tr_labels, n_classes)
         t_stats = time.time() - t0
 
         # τ̂ = q-th quantile of cross-class bottleneck distances on n_pairs
@@ -381,7 +442,7 @@ def process_one(job):
             'sigma_pool': sigma_pool,
             'fisher_kernel': fisher,
             'fisher_kernel_pooled': fisher_pool,
-            'rho_mahalanobis': rho_mah,
+            'rho_mahalanobis': rho_mah, 'lw_shrinkage': lw,
             'tau_hat': tau_hat,
             'rho_nu_hat': rho_nu_hat,
             'wlk_acc': wlk_acc,
@@ -433,6 +494,9 @@ def _load_done(out_path):
         df = pd.read_csv(out_path)
     except Exception:
         df = None
+    if df is not None and len(df) and 'lw_shrinkage' not in df.columns:
+        sys.exit(f'{out_path.name}: rho_mahalanobis there is the fixed-ridge selector used until 2026-12-21; '
+                 'run experiments/recompute_rho_mah.py on it, or move it aside')
     tags = set(df['diagram_tag'].astype(str)) if df is not None and 'diagram_tag' in df.columns else set()
     if df is None or not {'seed', 'fold', 'filt'} <= set(df.columns) or tags != {GRAPH_DIAGRAM_TAG}:
         if df is not None and len(df) == 0 and 'diagram_tag' in df.columns:

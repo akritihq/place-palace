@@ -1,35 +1,5 @@
-COX2: 5 seeds x 10 folds; 121 distinct (fold, filt) embeddings to fit
-Computing persistence for COX2 (hks_t0.1, H0H1, extended) ...
-  100/467
-  200/467
-  300/467
-  400/467
-Computing persistence for COX2 (hks_t0.25, H0H1, extended) ...
-  100/467
-  200/467
-  300/467
-  400/467
-Computing persistence for COX2 (hks_t0.5, H0H1, extended) ...
-  100/467
-  200/467
-  300/467
-  400/467
-Computing persistence for COX2 (hks_t100, H0H1, extended) ...
-  100/467
-  200/467
-  300/467
-  400/467
-Computing persistence for COX2 (hks_t2, H0H1, extended) ...
-  100/467
-  200/467
-  300/467
-  400/467
-Computing persistence for COX2 (hks_t50, H0H1, extended) ...
-  100/467
-  200/467
-  300/467
-  400/467
-  diagrams ready in 6.7s, L=39.600
+COX2: 5 seeds x 10 folds; 45 filtrations ranked; 121 distinct (fold, filt) embeddings to fit
+  diagrams ready in 2.3s, L=39.600
   12/121
   24/121
   36/121
@@ -40,7 +10,7 @@ Computing persistence for COX2 (hks_t50, H0H1, extended) ...
   96/121
   108/121
   120/121
-wrote <PLEB_HOME>/results/filtration_grid/analysis/outer_test_selected_cox2.csv
+wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_cox2.csv
 
 === COX2: outer-fold test accuracy (mean ± sd over seed x fold) ===
   mah      n= 50  test  79.8 ±  4.3   (inner-CV at pick  81.2)   top filts: {'nodelabel+betw': 50}

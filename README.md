@@ -40,7 +40,7 @@ below (`nu_coherence_pii`, `cor32_regularity`, `fps_radius_ablation`,
 
 ```bash
 pip install -r requirements.txt
-python experiments/test_paper2_definitions.py      # code vs. definitions, T1-T10 (~3 min, see below)
+python experiments/test_paper2_definitions.py      # code vs. definitions, T1-T11 (~3 min, see below)
 python experiments/exp_reproduce_orbit5k_90.py     # PALACE Orbit5k reference configuration (89.22 +/- 0.95)
 python experiments/exp_orbit5k_push92.py           # PALACE Orbit5k sweep; headline cell 91.1 +/- 1.2
 python experiments/full_selector_hierarchy.py      # selector validation across 10 datasets
@@ -64,6 +64,7 @@ size of any gap:
 | T8 | Theorem nu_rho on real cross-class pairs with exact (Hera) $d_\mathcal{B}$; the audit script's qualification against it |
 | T9 | the three certificate radii in `grid_common` / `recompute_cert_firing_quarter` equal the paper's formulas |
 | T10 | the Orbit5k scripts keep the cap after rebuilding the radii |
+| T11 | `analyze_gamma_filt.kernel_mahalanobis` $=$ `def:kernel_mah` with scikit-learn's Ledoit-Wolf covariance |
 
 Run it from the repository root:
 
@@ -77,7 +78,7 @@ Orbit5k top-50 cache (`data/cache/orbit5k_alpha_H1_top50.pkl`, built by
 `experiments/exp_orbit5k_push92.py` or `experiments/exp_orbit5k_best.py`);
 it exits 1 on any FAIL. The
 log of the run behind the current version is
-`results/test_paper2_definitions_2026-12-20.txt` (ALL PASS).
+`results/test_paper2_definitions_2026-12-22.txt` (ALL PASS).
 
 ## Reproduction map (PALACE, current version)
 
@@ -95,7 +96,7 @@ table reports a mean); they are tracked in this repository.
 | sigma axis (Sec. 6.1 text) | `experiments/exp_palace_gamma_sigma.py` | `results/orbit5k_gamma_sigma_sweep.csv`, `results/orbit5k_gamma_sigma_capfix.txt` |
 | Tab. `filtration_gamma` | `experiments/exp_orbit5k_filt_sweep.py` | `results/orbit5k_filt_sweep/summary.csv`, `<config>/svm_wlk.csv`, `results/orbit5k_filt_sweep_capfix.txt` |
 | Kernel and classifier comparison | `experiments/exp_palace_kernel_comparison.py` | `results/orbit5k_kernel_comparison_nonuniform.csv`, `results/orbit5k_kernel_comparison_capfix.txt` |
-| Tab. `graph_comparison` (all ten sets, FPS K = 200, alpha = 0.75, cap; rho-Mah and nested-CV selectors; 5 seeds x 10 folds; selection over 45 filtrations on COX2, DHFR, MUTAG, PTC, 14 on NCI1, NCI109, 15 on PROTEINS, DD, 54 on IMDB-B, IMDB-M) | `experiments/analyze_gamma_filt.py` per (dataset, seed, fold) -> `experiments/merge_seed_files.py` -> `experiments/exp_outer_test_selected_filt.py` | `results/filtration_grid/analysis/outer_test_selected_<ds>.csv` (per fold), `gamma_filt_<ds>_with_mah_seed*_part*.csv` (selector statistics per fold), `gamma_filt_<ds>[_full46]_with_mah.csv` (merged), `results/rerun_outer_test_<DS>.txt` |
+| Tab. `graph_comparison` (all ten sets, FPS K = 200, alpha = 0.75, cap; rho-Mah (Ledoit-Wolf, `recompute_rho_mah.py`) and nested-CV selectors; 5 seeds x 10 folds; selection over 45 filtrations on COX2, DHFR, MUTAG, PTC, 14 on NCI1, NCI109, 15 on PROTEINS, DD, 54 on IMDB-B, IMDB-M) | `experiments/analyze_gamma_filt.py` per (dataset, seed, fold) -> `experiments/merge_seed_files.py` -> `experiments/exp_outer_test_selected_filt.py` | `results/filtration_grid/analysis/outer_test_selected_<ds>.csv` (per fold), `gamma_filt_<ds>_with_mah_seed*_part*.csv` (selector statistics per fold), `gamma_filt_<ds>[_full46]_with_mah.csv` (merged), `results/rerun_outer_test_<DS>.txt` |
 | Tab. `graph_comparison` (PI-GIN column) | `experiments/exp_tda_gnn_baseline_pii.py`, `embedding/pi_gin.py` | `results/paper_II/tables/tda_gnn_baseline.csv` |
 | Tab. `certificate_firing` (valid vs plug-in radii on the FPS embedding, sample-split; 0/11) | `experiments/cert_firing_valid_fps.py --dataset <DS>` | `results/paper_II/cert_firing_valid_fps_<DS>.csv` (one row per seed x fold), `.txt` (summary) |
 | Preprint's plug-in firing table (uniform-grid embedding, "3 of 11"); kept for the comparison in Sec. 5 | `experiments/recompute_cert_firing_quarter.py` (needs the v1 grid records `results/filtration_grid/*_records_newweights.csv` and `analysis/full46_newweights/mahalanobis_*.csv`, not shipped; produced by `experiments/exp_grid_*.py`) | — |
@@ -106,9 +107,9 @@ table reports a mean); they are tracked in this repository.
 | Non-interference audit | `experiments/exp_noninterference_audit.py` | `results/paper_II/noninterference_audit.csv`, `results/rerun_exp_noninterference_audit.txt` |
 | Tab. `domain_inflation` | `experiments/exp_domain_inflation.py` | `results/rerun_exp_domain_inflation.txt` |
 | Tab. `h0_joint_feature` | `experiments/exp_pv_joint_feature.py` | `results/rerun_exp_pv_joint_feature.txt` |
-| Ledoit-Wolf Mahalanobis selector, reference implementation (v1 study on the uniform grid; not behind a current table) | `experiments/analyze_mahalanobis.py` | — |
+| Ledoit-Wolf Mahalanobis distance on explicit features (v1 study on the uniform grid; not behind a current table) | `experiments/analyze_mahalanobis.py` | — |
 | Uncovered support of the audit configurations (Remark fps_practical) | `experiments/report_uncovered_support.py` | `results/uncovered_support_2026-12-20.txt` |
-| Code-vs-definitions tests | `experiments/test_paper2_definitions.py` | `results/test_paper2_definitions_2026-12-20.txt` |
+| Code-vs-definitions tests | `experiments/test_paper2_definitions.py` | `results/test_paper2_definitions_2026-12-22.txt` |
 | Tab. `selection_statistics` (selector ranks, post-cap graph run) | `experiments/tab_selection_statistics_postcap.py` (selectors computed by `experiments/analyze_gamma_filt.py`; `experiments/full_selector_hierarchy.py` for all five selectors) | `results/paper_II/tables/tab_selection_statistics_postcap.{csv,tex}` |
 | Tab. `ksigma_sensitivity` (MUTAG, PTC; 3 x 3 (K, sigma) grid) | `experiments/analyze_gamma_filt.py --K <K> --sigma <s>` per cell, aggregated by `experiments/tab_ksigma_capfix.py` | `results/filtration_grid/analysis/ksigma_union/` (MUTAG), `ksigma_capfix/` (PTC), `results/paper_II/tables/tab_ksigma_capfix.csv` |
 | Bottleneck-distance check (GUDHI vs Hera vs brute force) | `experiments/check_bottleneck_exact.py` | — |
@@ -130,7 +131,7 @@ behind the tables. Build them with `experiments/build_graph_caches.py`.
 `experiments/cluster/` holds the SLURM array scripts of the re-run
 (`wave_q.sbatch`, `wave_q3.sbatch`, `wave_q2b_outer.sbatch`,
 `wave_r.sbatch`, `wave_jmlr.sbatch` for the rc2 re-runs and
-`wave_graph.sbatch` for the rc3 graph re-run; account and
+`wave_graph.sbatch` for the rc3 graph re-run, `wave_lw.sbatch` for rc4's rho-Mah recompute; account and
 mail address redacted). They assume the
 private repository's layout (`cluster/` at the root, `PLEB_HOME`, a
 conda environment `pleb-env`); adapt the paths to run them here. The

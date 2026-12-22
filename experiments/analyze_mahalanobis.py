@@ -7,8 +7,9 @@ Scope: this is the v1 selection study, on the explicit uniform-grid embedding (g
 It is shipped as a reference for the Ledoit-Wolf Mahalanobis distance with data-driven shrinkage
 (compute_mahalanobis; its shrinkage and distance equal those of sklearn.covariance.LedoitWolf).
 The rho_Mah columns of the current PALACE tables do NOT come from this script: they come from
-analyze_gamma_filt.kernel_mahalanobis, which works on the landmark-kernel gram matrix with a
-fixed ridge of 0.1 tr(N)/n.
+analyze_gamma_filt.kernel_mahalanobis, the same Ledoit-Wolf margin computed from the landmark-kernel
+gram matrix on the span of the training images (until rc4's first version it was a fixed ridge,
+kernel_mahalanobis_ridge).
 
 Known issue: when the estimated shrinkage is exactly 0, mahalanobis_woodbury falls back to a
 formula that is not the pseudo-inverse quadratic form; do not port that branch.
