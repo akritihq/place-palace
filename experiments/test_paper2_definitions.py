@@ -281,10 +281,16 @@ def test_T10(Do, yo):
     from embedding.nonuniform import init_nonuniform_class_weighted
     root = Path(__file__).resolve().parents[1]
     rule = re.compile(r"np\.clip\([^\n]*tau")
+    # exploration scripts of the private research repository, behind no table of the paper and kept as
+    # they ran (most predate the cap); they are not in the public artifact
+    legacy = {"exp_orbit5k_final_sweep.py", "exp_orbit5k_margin_fps.py", "exp_palace_gamma_paper_settings.py",
+              "exp_palace_gamma_placement.py", "exp_palace_nfold_degen.py", "exp_palace_nfold_kernels.py",
+              "exp_palace_true_nfold.py", "overnight_orbit5k_grid.py"}
     copies = [f"{f.relative_to(root)}:{n}" for d in ("experiments", "embedding", "utils")
               for f in sorted((root / d).glob("*.py"))
               for n, line in enumerate(f.read_text().splitlines(), 1)
-              if f.name != Path(__file__).name and rule.search(line) and "def clip_and_cap" not in line
+              if f.name != Path(__file__).name and f.name not in legacy and rule.search(line)
+              and "def clip_and_cap" not in line
               and not (f.name == "nonuniform.py" and "np.asarray(radii" in line)]
     check("T10 the radius rule has one implementation (nonuniform.clip_and_cap)", not copies,
           f"other copies: {copies}" if copies else "no other np.clip(... tau ...) in experiments/, embedding/, utils/")
