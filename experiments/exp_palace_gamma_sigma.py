@@ -17,7 +17,7 @@ from scipy.spatial.distance import cdist
 from sklearn.model_selection import StratifiedKFold
 from sklearn.svm import SVC
 
-from embedding.nonuniform import init_nonuniform_from_data
+from embedding.nonuniform import init_nonuniform_from_data, nn_radii
 from utils.datasets import load_orbit5k
 
 CACHE_DIR = Path('data/cache')
@@ -71,18 +71,14 @@ def unbiased_gamma(G, labels):
 
 def build_emb(dbc, K, L, shrink, tr_dgms):
     emb = init_nonuniform_from_data(dbc, K=K, L=L, n_diagram=1, seed=SEED)
-    D = cdist(emb.positions, emb.positions, metric='chebyshev')
-    np.fill_diagonal(D, np.inf)
-    nn = D.min(axis=1)
     pers = []
     for d in tr_dgms:
         if len(d):
             pers.extend((d[:, 1] - d[:, 0]) / 2.0)
     tau = float(np.median(pers)) if pers else 0.01
-    emb.radii = np.clip(shrink * nn, tau / 2.0, 4.0 * tau)
-    # clearance cap r_k <= d_B(p_k, Delta) of eq:config_def, as in init_nonuniform_from_data;
-    # missing until 2026-12-11, so earlier Orbit5k runs of this script used uncapped radii
-    emb.radii = np.minimum(emb.radii, np.maximum((emb.positions[:, 1] - emb.positions[:, 0]) / 2.0, 0.0))
+    # alpha * nearest-landmark distance, clipped and capped (eq:config_def); the cap was missing
+    # here until 2026-12-11, so earlier Orbit5k runs of this script used uncapped radii
+    emb.radii = nn_radii(emb.positions, shrink, tau)
     return emb
 
 

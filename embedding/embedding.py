@@ -57,9 +57,10 @@ def make_landmark_grid(R: float, L: float,
     ----------
     R  : scale
     L  : frame size
-    max_landmarks : if > 0, randomly subsample the grid to this size.
-                    This preserves scale resolution (R stays small) while
-                    controlling embedding dimension.
+    max_landmarks : if > 0 and the grid is larger, keep a uniformly random subset of this size
+                    (seeded).  This preserves scale resolution (R stays small) while
+                    controlling embedding dimension, but the result is no longer the lattice
+                    G_R of PLACE (Paper I), whose definition has no subsampling.
     seed : random seed for subsampling
 
     Returns

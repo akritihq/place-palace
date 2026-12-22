@@ -22,7 +22,9 @@ reproduce only with the v1 code (commit `922c9d7`).
   Certified Point-Cloud and Graph Classification.* Majhi, Mitra,
   Virk, Bagchi. arXiv:[2605.02836](https://arxiv.org/abs/2605.02836).
   Uniform-grid landmark placement; pairwise certificate
-  $\lambda(\nu)\,d_\mathcal{B}(A,B)$.
+  $\lambda(\nu)\,d_\mathcal{B}(A,B)$. `embedding.make_landmark_grid(max_landmarks=...)`
+  keeps a random subset of the lattice when it is larger than `max_landmarks`; the
+  paper's $G_R$ has no subsampling.
 - **PALACE** — *A Closed-Form Adaptive-Landmark Kernel for Certified
   Point-Cloud and Graph Classification.* Majhi, Mitra, Virk, Bagchi.
   arXiv:[2605.04046](https://arxiv.org/abs/2605.04046). Class-aware FPS placement with the diagonal-clearance
@@ -63,7 +65,7 @@ size of any gap:
 | T7 | `lebesgue_number` $=$ `eq:lebesgue`; `is_admissible` $=$ `def:sep_radius` (i)+(ii); `uncovered_support` (support points outside every ball) $=$ brute force, and its value on the run configurations |
 | T8 | Theorem nu_rho on real cross-class pairs with exact (Hera) $d_\mathcal{B}$; the audit script's qualification against it |
 | T9 | the three certificate radii in `grid_common` / `recompute_cert_firing_quarter` equal the paper's formulas |
-| T10 | the Orbit5k scripts keep the cap after rebuilding the radii |
+| T10 | one implementation of the radius rule (`nonuniform.clip_and_cap`), called by all seven scripts that rebuild radii; the cap holds at run time |
 | T11 | `analyze_gamma_filt.kernel_mahalanobis` $=$ `def:kernel_mah` with scikit-learn's Ledoit-Wolf covariance |
 
 Run it from the repository root:

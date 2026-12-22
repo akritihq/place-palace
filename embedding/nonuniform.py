@@ -958,6 +958,29 @@ def farthest_point_sampling(pts: np.ndarray, K: int,
     return pts[selected]
 
 
+def clip_and_cap(radii: np.ndarray, positions: np.ndarray, tau: float,
+                 enforce_cap: bool = True) -> np.ndarray:
+    """Clip radii to [tau/2, 4 tau], then apply the diagonal-clearance cap r_k <= d_B(p_k, Delta) of
+    Paper II eq:config_def.  Every place that builds or rebuilds radii goes through this (test T10)."""
+    radii = np.clip(np.asarray(radii, dtype=float), tau / 2.0, 4.0 * tau)
+    if enforce_cap:
+        radii = np.minimum(radii, np.maximum((positions[:, 1] - positions[:, 0]) / 2.0, 0.0))
+    return radii
+
+
+def nn_radii(positions: np.ndarray, alpha: float, tau: float, enforce_cap: bool = True) -> np.ndarray:
+    """The radius rule of rem:fps_practical: alpha times the Chebyshev distance from each landmark to
+    its nearest other landmark, then clip_and_cap.  A single landmark gets tau."""
+    if len(positions) > 1:
+        from scipy.spatial.distance import cdist
+        D = cdist(positions, positions, metric='chebyshev')
+        np.fill_diagonal(D, np.inf)
+        radii = alpha * D.min(axis=1)
+    else:
+        radii = np.full(len(positions), tau)
+    return clip_and_cap(radii, positions, tau, enforce_cap)
+
+
 def init_nonuniform_from_data(diagrams_by_class: List[List[np.ndarray]],
                               K: int, L: float,
                               tau: Optional[float] = None,
@@ -1030,19 +1053,8 @@ def init_nonuniform_from_data(diagrams_by_class: List[List[np.ndarray]],
 
     positions = np.vstack(positions_list)[:K]
 
-    # Radii: alpha * nearest-neighbour distance, clipped to [tau/2, 4*tau]
-    if len(positions) > 1:
-        from scipy.spatial.distance import cdist
-        D = cdist(positions, positions, metric='chebyshev')
-        np.fill_diagonal(D, np.inf)
-        nn_dists = D.min(axis=1)
-        radii = alpha * nn_dists
-    else:
-        radii = np.array([tau])
-
-    radii = np.clip(radii, tau / 2.0, 4.0 * tau)
-    if enforce_cap:
-        radii = np.minimum(radii, np.maximum((positions[:, 1] - positions[:, 0]) / 2.0, 0.0))
+    # Radii: alpha * nearest-neighbour distance, clipped to [tau/2, 4*tau], capped
+    radii = nn_radii(positions, alpha, tau, enforce_cap)
 
     # Equal weights
     weights = np.full(len(positions), 1.0 / np.sqrt(len(positions)))
@@ -1193,10 +1205,13 @@ def init_nonuniform_class_weighted(diagrams_by_class: List[List[np.ndarray]],
     # Clipped to the standard [tau/2, 4*tau] admissibility range
     factor = np.exp(beta * s)
     radii = base_radii * factor
-    radii = np.clip(radii, tau / 2.0, 4.0 * tau)
-    if enforce_cap:                    # eq:config_def, as in init_nonuniform_from_data
-        radii = np.minimum(radii, np.maximum((positions[:, 1] - positions[:, 0]) / 2.0, 0.0))
+    radii = clip_and_cap(radii, positions, tau, enforce_cap)
 
     weights = np.full(len(positions), 1.0 / np.sqrt(len(positions)))
 
-    return NonUniformEmbedding(positions, radii, weights, L, n_diagram)
+    emb = NonUniformEmbedding(positions, radii, weights, L, n_diagram)
+    emb.tau = tau                      # stored as by init_nonuniform_from_data, so admissibility()
+    emb.alpha = alpha                  # and uncovered_support() run on this output too
+    emb.cap_enforced = enforce_cap
+    emb._support = np.vstack([p for p in pools if len(p) > 0])
+    return emb

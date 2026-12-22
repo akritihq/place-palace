@@ -1,7 +1,3 @@
-Computing persistence for MUTAG (degree, H0H1, union_h0) ...
-  100/188
-Computing persistence for MUTAG (hks_t10, H0H1, union_h0) ...
-  100/188
 landmarks built: [200, 200, 200]  (K=200 requested; code builds (K//n_classes)*n_classes)
 [PASS] T1 embed == 2^{-3/2} w phi ; rho_nu == 2^{-3/2} tau w_min/4 (code consistent; paper has no 2^{-3/2})  max diff 0.0e+00; rho_nu 6.250e-04 vs 6.250e-04
 [PASS] T2 d_B1_batch == eq:db_single  max diff 0.0e+00
@@ -34,8 +30,12 @@ landmarks built: [200, 200, 200]  (K=200 requested; code builds (K//n_classes)*n
 [PASS] T9a' quarter script r_pinelis == paper radius (i)  
 [PASS] T9b compute_r_m_gauss == sqrt(sigma_op chi2_{ell,1-delta/k}/m)   (radius (ii), plug-in sigma_op)  
 [PASS] T9c quarter script r_vP == sqrt(2 sigma L/m) + 4 R L/(3m)   (paper (iii) line 3236 with tr -> sigma_op proxy)  
-[PASS] T10 exp_orbit5k_push92.build_emb respects the clearance cap (Orbit5k, K=200, alpha=4)  0.0% of landmarks exceed d_B(p_k, Delta)
-[PASS] T10 exp_reproduce_orbit5k_90.build_emb_with_shrink respects the clearance cap (Orbit5k, K=200, alpha=4)  0.0% of landmarks exceed d_B(p_k, Delta)
+[PASS] T10 the radius rule has one implementation (nonuniform.clip_and_cap)  no other np.clip(... tau ...) in experiments/, embedding/, utils/
+[PASS] T10 all 7 scripts that rebuild radii call nn_radii  missing: []
+[PASS] T10 exp_orbit5k_push92.build_emb respects the clearance cap (Orbit5k, K=200)  0.0% of landmarks exceed d_B(p_k, Delta)
+[PASS] T10 exp_reproduce_orbit5k_90.build_emb_with_shrink respects the clearance cap (Orbit5k, K=200)  0.0% of landmarks exceed d_B(p_k, Delta)
+[PASS] T10 init_nonuniform_class_weighted respects the clearance cap (Orbit5k, K=200)  0.0% of landmarks exceed d_B(p_k, Delta)
+[PASS] T10 init_nonuniform_class_weighted stores tau and the support (admissibility runs without arguments)  lambda_0 = 0.0000
 [PASS] T11 kernel_mahalanobis == def:kernel_mah with sklearn LedoitWolf [n=90, p=12, k=2]  margin 2.650619 vs 2.650619; shrinkage 0.064935 vs 0.064935
 [PASS] T11 kernel_mahalanobis == def:kernel_mah with sklearn LedoitWolf [n=91, p=25, k=3]  margin 3.806578 vs 3.806578; shrinkage 0.102806 vs 0.102806
 [PASS] T11 kernel_mahalanobis == def:kernel_mah with sklearn LedoitWolf [n=60, p=90, k=2]  margin 4.578547 vs 4.578547; shrinkage 0.423984 vs 0.423984

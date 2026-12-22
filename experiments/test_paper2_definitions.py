@@ -21,7 +21,7 @@ T7  lebesgue_number == eq:lebesgue (brute force), on a cover with lambda_0 > 0 a
 T8  Thm nu_rho on real cross-class pairs (exact d_B via Hera, exact Def nu_coherence_pII)
     and the audit script's approximations against it
 T9  certificate radii in grid_common / recompute_cert_firing_quarter == the paper's formulas
-T10 Orbit5k scripts keep the clearance cap after rebuilding radii
+T10 one implementation of the radius rule, used by all seven scripts that rebuild radii; the cap holds
 T11 kernel_mahalanobis == def:kernel_mah with sklearn's Ledoit-Wolf covariance
 """
 from __future__ import annotations
@@ -273,18 +273,44 @@ def test_T9():
 
 
 def test_T10(Do, yo):
-    """The Orbit5k scripts rebuild radii after init (alpha * d_NN clipped to [tau/2, 4 tau]); until
-    2026-12-11 they dropped the clearance cap there, so their tables ran uncapped."""
+    """Every place that builds or rebuilds radii goes through nonuniform.clip_and_cap, which applies the
+    clearance cap.  Until 2026-12-11 the Orbit5k scripts rebuilt radii without the cap, so their tables
+    ran uncapped; until 2026-12-22 seven scripts each carried their own copy of the rule."""
+    import inspect, re
     import exp_orbit5k_push92 as p92, exp_reproduce_orbit5k_90 as r90
+    from embedding.nonuniform import init_nonuniform_class_weighted
+    root = Path(__file__).resolve().parents[1]
+    rule = re.compile(r"np\.clip\([^\n]*tau")
+    copies = [f"{f.relative_to(root)}:{n}" for d in ("experiments", "embedding", "utils")
+              for f in sorted((root / d).glob("*.py"))
+              for n, line in enumerate(f.read_text().splitlines(), 1)
+              if f.name != Path(__file__).name and rule.search(line) and "def clip_and_cap" not in line
+              and not (f.name == "nonuniform.py" and "np.asarray(radii" in line)]
+    check("T10 the radius rule has one implementation (nonuniform.clip_and_cap)", not copies,
+          f"other copies: {copies}" if copies else "no other np.clip(... tau ...) in experiments/, embedding/, utils/")
+    builders = [("exp_orbit5k_push92", "build_emb"), ("exp_reproduce_orbit5k_90", "build_emb_with_shrink"),
+                ("exp_domain_inflation", "build_embedding"), ("exp_palace_kernel_comparison", "build_emb"),
+                ("exp_orbit5k_filt_sweep", "build_emb"), ("exp_palace_gamma_consolidate", "build_emb"),
+                ("exp_palace_gamma_sigma", "build_emb")]
+    missing = []
+    for mod, fn in builders:
+        src = inspect.getsource(getattr(__import__(mod), fn))
+        if "nn_radii(" not in src:
+            missing.append(f"{mod}.{fn}")
+    check(f"T10 all {len(builders)} scripts that rebuild radii call nn_radii", not missing, f"missing: {missing}")
     byc = [[Do[i] for i in range(len(Do)) if yo[i] == c] for c in np.unique(yo)]
     L = auto_L(Do)
     for name, emb in (("exp_orbit5k_push92.build_emb", p92.build_emb(byc, 200, L, 4.0, Do)),
-                      ("exp_reproduce_orbit5k_90.build_emb_with_shrink", r90.build_emb_with_shrink(byc, 200, L, 4.0, Do))):
+                      ("exp_reproduce_orbit5k_90.build_emb_with_shrink", r90.build_emb_with_shrink(byc, 200, L, 4.0, Do)),
+                      ("init_nonuniform_class_weighted", init_nonuniform_class_weighted(byc, K=200, L=L, seed=42))):
         cap = np.maximum((emb.positions[:, 1] - emb.positions[:, 0]) / 2, 0)
         viol = float((emb.radii > cap + 1e-12).mean())
-        check(f"T10 {name} respects the clearance cap (Orbit5k, K=200, alpha=4)", viol == 0.0,
+        check(f"T10 {name} respects the clearance cap (Orbit5k, K=200)", viol == 0.0,
               f"{100 * viol:.1f}% of landmarks exceed d_B(p_k, Delta)")
-
+    emb = init_nonuniform_class_weighted(byc, K=200, L=L, seed=42)
+    a = emb.admissibility(emb.tau)
+    check("T10 init_nonuniform_class_weighted stores tau and the support (admissibility runs without arguments)",
+          np.isfinite(a["lambda_0"]), f"lambda_0 = {a['lambda_0']:.4f}")
 
 
 def test_T11():

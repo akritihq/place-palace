@@ -143,7 +143,7 @@ def main():
     print("4-class task (joint size + arc-pattern):", flush=True)
     for mode in ['alpha', 'density', 'concat']:
         accs = run_one(pts_per_cloud, y, mode)
-        mean, sd = accs.mean()*100, accs.std()*100
+        mean, sd = accs.mean()*100, accs.std(ddof=1)*100
         print(f"  {mode:10s}: {mean:5.1f} ± {sd:4.1f}  per-fold: "
               f"{[f'{a*100:.0f}' for a in accs]}", flush=True)
         rows.append({'task': '4class', 'mode': mode,
@@ -163,7 +163,7 @@ def main():
                   f"{accs.mean()*100:5.1f}% (chance: 50%)", flush=True)
             rows.append({'task': f'2class_{axis_name}', 'mode': mode,
                          'mean_pct': accs.mean()*100,
-                         'std_pct': accs.std()*100})
+                         'std_pct': accs.std(ddof=1)*100})
 
     out = Path('results/paper_V/exp_pv_joint_feature.csv')
     out.parent.mkdir(parents=True, exist_ok=True)

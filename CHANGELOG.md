@@ -41,7 +41,31 @@ Corrections from A. D. Silberman's reviews of rc1 (pull request #1, 2026-11-20 a
 8. `analyze_mahalanobis.py` is now shipped: the Ledoit-Wolf distance on explicit features, from the v1
    selection study on the uniform grid. No current table uses it.
 
+### Further corrections (2026-12-22, from A. D. Silberman's review of rc4 on #2)
+
+9. **One implementation of the radius rule.** `nonuniform.clip_and_cap` (clip to [tau/2, 4 tau], then the
+   cap) and `nonuniform.nn_radii` (alpha times the nearest-landmark distance, then `clip_and_cap`) replace
+   the copies in `init_nonuniform_from_data`, `init_nonuniform_class_weighted` and the seven scripts that
+   rebuild radii (push92, reproduce_90, domain inflation, kernel comparison, filtration sweep, gamma
+   consolidate, gamma sigma). The radii are bit-for-bit identical to before in all nine. T10 now checks
+   that no other copy of the rule exists, that all seven scripts call `nn_radii`, and the cap at run time;
+   it covered two of the seven before.
+10. `init_nonuniform_class_weighted` stores `tau`, `alpha`, `cap_enforced` and the training support, as
+    `init_nonuniform_from_data` does, so `admissibility()` runs on its output. Nothing calls it.
+11. The docstring of `embedding.make_landmark_grid` says that `max_landmarks` keeps a random subset of the
+    lattice, which PLACE's definition of G_R does not do (this predates rc1).
+12. The H0 joint-feature task and domain inflation report the sample standard deviation of the folds,
+    as every other table has since rc2; they reported the population one.
+13. Recorded here, no code change: the reference configuration's gamma-hat is 0.0898 (gamma-hat/sqrt K =
+    0.00449, K = 400) under the cap, from rc2 on; rc1, uncapped, had 0.368, and arXiv v1 0.246. The paper
+    uses the capped value. `results/orbit5k_reproduce_90_capfix.txt` still prints "(paper: 90.4 +/- 1.1%)",
+    a label from before the script's print was changed to 89.2; the numbers in that log are current.
+
 ### Re-runs
+
+- **Sample s.d.** (item 12): H0 joint-feature task alpha 98.8 +/- 1.9 (was +/- 1.7), density 75.0 +/- 5.7
+  (+/- 5.1), concatenation 100.0 +/- 0.0. Domain inflation: FPS 94.8 +/- 2.5 at every offset (+/- 2.4);
+  uniform grid 94.8 +/- 2.2, 66.5 +/- 3.2, 32.2 +/- 1.8 at offsets 1-3. Means unchanged.
 
 - **rho-Mah selector** (item 7): the pick changes on DHFR (41 of 50 folds), PTC (39), DD and IMDB-M
   (33 each), IMDB-B (8) and MUTAG (3), and nowhere else. Graph table, rho-Mah column: DHFR 76.0 +/- 4.7
