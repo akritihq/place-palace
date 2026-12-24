@@ -20,7 +20,7 @@ from scipy.spatial.distance import cdist
 from sklearn.model_selection import StratifiedKFold
 from sklearn.svm import SVC
 
-from embedding.nonuniform import init_nonuniform_from_data
+from embedding.nonuniform import init_nonuniform_from_data, nn_radii
 from utils.datasets import load_orbit5k
 from utils.persistence import pointcloud_to_persistence, _density_persistence
 
@@ -134,16 +134,15 @@ def unbiased_gamma(G, labels):
 
 def build_emb_with_shrink(dbc, K, L, shrink, tr_dgms):
     emb = init_nonuniform_from_data(dbc, K=K, L=L, n_diagram=1, seed=SEED)
-    D = cdist(emb.positions, emb.positions, metric='chebyshev')
-    np.fill_diagonal(D, np.inf)
-    nn = D.min(axis=1)
     # τ from training diagrams
     pers = []
     for d in tr_dgms:
         if len(d):
             pers.extend((d[:, 1] - d[:, 0]) / 2.0)
     tau = float(np.median(pers)) if pers else 0.01
-    emb.radii = np.clip(shrink * nn, tau / 2.0, 4.0 * tau)
+    # alpha * nearest-landmark distance, clipped and capped (eq:config_def); the cap was missing
+    # here until 2026-12-11, so earlier Orbit5k runs of this script used uncapped radii
+    emb.radii = nn_radii(emb.positions, shrink, tau)
     return emb
 
 
@@ -228,13 +227,13 @@ def main():
     gammas = np.array([r[4] for r in results])
     K_dim = results[0][5]
 
-    mean_te, std_te = test_accs.mean(), test_accs.std()
+    mean_te, std_te = test_accs.mean(), test_accs.std(ddof=1)
     mean_tr = train_accs.mean()
     gamma_mean = gammas.mean()
     gamma_over_sqrtK = gamma_mean / np.sqrt(K_dim)
 
     log(f'\n── Summary ──')
-    log(f'  Test accuracy : {mean_te:.2f} ± {std_te:.2f}% (paper: 90.4 ± 1.1%)')
+    log(f'  Test accuracy : {mean_te:.2f} ± {std_te:.2f}% (paper: 89.2 ± 0.9%)')
     log(f'  Train accuracy: {mean_tr:.2f}%')
     log(f'  γ̂ (mean over folds)    : {gamma_mean:.4f}')
     log(f'  γ̂/√K (K={K_dim})       : {gamma_over_sqrtK:.5f}')
@@ -248,7 +247,7 @@ def main():
             w.writerow([fi, 100*te, 100*tr, c, g, kd])
         w.writerow([])
         w.writerow(['mean', mean_te, mean_tr, '', gamma_mean, K_dim])
-        w.writerow(['std', std_te, train_accs.std(), '', gammas.std(), ''])
+        w.writerow(['std', std_te, train_accs.std(ddof=1), '', gammas.std(ddof=1), ''])
     log(f'\nSaved → {out}')
     log(f'\nTotal: {(time.time()-t0)/60:.1f} min')
 

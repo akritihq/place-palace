@@ -1,0 +1,33 @@
+
+=== MUTAG (degree+hks_t10) ===
+  188 diagrams
+  K = 200; tau = 0.5000 (median radius 0.0461); L = 5.5000; cap enforced = True
+  qualifying pairs (d_B >= tau): 2000
+  nu-coherent pairs: 2000 (100.00%)
+
+=== PTC (degree+betweenness) ===
+  344 diagrams
+  K = 200; tau = 0.5000 (median radius 0.2500); L = 5.5000; cap enforced = True
+  qualifying pairs (d_B >= tau): 2000
+  nu-coherent pairs: 2000 (100.00%)
+
+=== COX2 (jaccard+hks_t10) ===
+  467 diagrams
+  K = 200; tau = 0.0618 (median radius 0.0309); L = 1.4457; cap enforced = True
+  qualifying pairs (d_B >= tau): 2000
+  nu-coherent pairs: 2000 (100.00%)
+
+=== DHFR (hks_t10) ===
+  756 diagrams
+  K = 200; tau = 0.0533 (median radius 0.0267); L = 1.4364; cap enforced = True
+  qualifying pairs (d_B >= tau): 2000
+  nu-coherent pairs: 2000 (100.00%)
+
+Wrote results/paper_II/tables/tab_nu_coherence_pii.csv
+
+Dataset     K      tau  qualifying  coherent       %
+------------------------------------------------------------
+MUTAG     200   0.5000        2000      2000 100.00%
+PTC       200   0.5000        2000      2000 100.00%
+COX2      200   0.0618        2000      2000 100.00%
+DHFR      200   0.0533        2000      2000 100.00%

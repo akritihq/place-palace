@@ -111,17 +111,18 @@ def diagrams(pts_per_cloud, mode):
 
 
 def run_one(pts_per_cloud, y, mode, seed=SEED):
+    """5-fold accuracy.  The frame size L, tau and the class-aware landmarks are fitted on the
+    training diagrams and labels of each fold.  Until rc3 they were fitted once on all 240
+    diagrams and labels, before the split, so test labels shaped the features."""
     diags = diagrams(pts_per_cloud, mode)
-    L = max((d[:, 1].max() for d in diags if len(d) > 0), default=1.0) * 1.1
-    diagrams_by_class = [[d for d, lab in zip(diags, y) if lab == c]
-                         for c in sorted(set(y))]
-    model = init_nonuniform_from_data(diagrams_by_class, K=K_LANDMARKS, L=L,
-                                       seed=seed)
-    X = np.stack([model.embed(d) for d in diags])
     skf = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=seed)
     accs = []
     from sklearn.metrics.pairwise import euclidean_distances
-    for tr, te in skf.split(X, y):
+    for tr, te in skf.split(np.zeros(len(y)), y):
+        L = max((diags[i][:, 1].max() for i in tr if len(diags[i]) > 0), default=1.0) * 1.1
+        by_class = [[diags[i] for i in tr if y[i] == c] for c in sorted(set(y))]
+        model = init_nonuniform_from_data(by_class, K=K_LANDMARKS, L=L, seed=seed)
+        X = np.stack([model.embed(d) for d in diags])
         sigma = max(float(np.median(euclidean_distances(X[tr], X[tr]))), 1e-3)
         Gtr = np.exp(-euclidean_distances(X[tr], X[tr])**2 / (2 * sigma**2))
         Gte = np.exp(-euclidean_distances(X[te], X[tr])**2 / (2 * sigma**2))
@@ -142,7 +143,7 @@ def main():
     print("4-class task (joint size + arc-pattern):", flush=True)
     for mode in ['alpha', 'density', 'concat']:
         accs = run_one(pts_per_cloud, y, mode)
-        mean, sd = accs.mean()*100, accs.std()*100
+        mean, sd = accs.mean()*100, accs.std(ddof=1)*100
         print(f"  {mode:10s}: {mean:5.1f} ± {sd:4.1f}  per-fold: "
               f"{[f'{a*100:.0f}' for a in accs]}", flush=True)
         rows.append({'task': '4class', 'mode': mode,
@@ -162,7 +163,7 @@ def main():
                   f"{accs.mean()*100:5.1f}% (chance: 50%)", flush=True)
             rows.append({'task': f'2class_{axis_name}', 'mode': mode,
                          'mean_pct': accs.mean()*100,
-                         'std_pct': accs.std()*100})
+                         'std_pct': accs.std(ddof=1)*100})
 
     out = Path('results/paper_V/exp_pv_joint_feature.csv')
     out.parent.mkdir(parents=True, exist_ok=True)

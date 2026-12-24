@@ -15,6 +15,8 @@ authors:
   - family-names: Bagchi
     given-names: Pramita
     affiliation: George Washington University
+version: 2.0.0-rc4
+date-released: "2026-12-20"
 license: MIT
 repository-code: "https://github.com/akritihq/place-palace"
 preferred-citation:
@@ -33,7 +35,7 @@ preferred-citation:
   url: "https://arxiv.org/abs/2605.02836"
 references:
   - type: article
-    title: "PALACE: Persistence-Adaptive Landmark Cover Embedding"
+    title: "A Closed-Form Adaptive-Landmark Kernel for Certified Point-Cloud and Graph Classification"
     authors:
       - family-names: Majhi
         given-names: Sushovan

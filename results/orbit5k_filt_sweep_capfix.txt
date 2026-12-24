@@ -1,0 +1,80 @@
+Loading Orbit5k point clouds …
+  5000 point clouds, 5 classes
+
+── Building diagram caches ──
+  cached: alpha (5000 diagrams)
+  cached: density_k5 (5000 diagrams)
+  cached: density_k10 (5000 diagrams)
+  cached: density_k30 (5000 diagrams)
+  cached: knn_k10 (5000 diagrams)
+  cached: kde (5000 diagrams)
+  cached: eccentricity (5000 diagrams)
+
+── Max-death L per filtration (×1.1 headroom) ──
+  alpha            L=0.3087
+  density_k5       L=0.1554
+  density_k10      L=0.1910
+  density_k30      L=0.2778
+  knn_k10          L=1.1000
+  kde              L=490.5935
+  eccentricity     L=1.2106
+
+▶ Config: single_alpha  (alpha)
+  test=87.82±0.69%  train=90.02%  γ̂=0.0832±0.0032  γ̂/√K=0.00589  K=200  (194s)
+
+▶ Config: single_density_k5  (density_k5)
+  test=48.66±1.62%  train=55.06%  γ̂=0.0354±0.0045  γ̂/√K=0.00250  K=200  (220s)
+
+▶ Config: single_density_k10  (density_k10)
+  test=50.76±1.29%  train=57.55%  γ̂=0.0329±0.0079  γ̂/√K=0.00232  K=200  (202s)
+
+▶ Config: single_density_k30  (density_k30)
+  test=50.88±2.67%  train=56.65%  γ̂=0.0158±0.0023  γ̂/√K=0.00112  K=200  (178s)
+
+▶ Config: single_knn_k10  (knn_k10)
+  test=42.76±1.28%  train=49.19%  γ̂=0.0215±0.0234  γ̂/√K=0.00152  K=200  (1011s)
+
+▶ Config: single_kde  (kde)
+  test=46.90±2.45%  train=55.62%  γ̂=0.0879±0.0065  γ̂/√K=0.00621  K=200  (515s)
+
+▶ Config: single_eccentricity  (eccentricity)
+  test=50.92±1.81%  train=54.75%  γ̂=0.0293±0.0041  γ̂/√K=0.00207  K=200  (187s)
+
+▶ Config: concat_alpha+density_k5  (alpha+density_k5)
+  test=88.68±1.31%  train=92.31%  γ̂=0.0905±0.0038  γ̂/√K=0.00453  K=400  (387s)
+
+▶ Config: concat_alpha+density_k10  (alpha+density_k10)
+  test=89.22±0.95%  train=92.67%  γ̂=0.0898±0.0044  γ̂/√K=0.00449  K=400  (387s)
+
+▶ Config: concat_alpha+density_k30  (alpha+density_k30)
+  test=89.22±0.91%  train=92.14%  γ̂=0.0848±0.0032  γ̂/√K=0.00424  K=400  (387s)
+
+▶ Config: concat_alpha+knn_k10  (alpha+knn_k10)
+  test=83.24±1.76%  train=94.67%  γ̂=0.0863±0.0096  γ̂/√K=0.00431  K=400  (390s)
+
+▶ Config: concat_alpha+kde  (alpha+kde)
+  test=87.74±0.83%  train=93.73%  γ̂=0.1211±0.0056  γ̂/√K=0.00606  K=400  (383s)
+
+▶ Config: concat_alpha+eccentricity  (alpha+eccentricity)
+  test=87.30±1.03%  train=91.21%  γ̂=0.3682±0.0112  γ̂/√K=0.01841  K=400  (371s)
+
+════════════════════════════════════════════════════
+  RANKED BY γ̂/√K  (top = theory-preferred)
+════════════════════════════════════════════════════
+  config                               K     γ̂/√K       γ̂        test (%)
+  concat_alpha+eccentricity          400   0.01841   0.3682   87.30 ± 1.03
+  single_kde                         200   0.00621   0.0879   46.90 ± 2.45
+  concat_alpha+kde                   400   0.00606   0.1211   87.74 ± 0.83
+  single_alpha                       200   0.00589   0.0832   87.82 ± 0.69
+  concat_alpha+density_k5            400   0.00453   0.0905   88.68 ± 1.31
+  concat_alpha+density_k10           400   0.00449   0.0898   89.22 ± 0.95
+  concat_alpha+knn_k10               400   0.00431   0.0863   83.24 ± 1.76
+  concat_alpha+density_k30           400   0.00424   0.0848   89.22 ± 0.91
+  single_density_k5                  200   0.00250   0.0354   48.66 ± 1.62
+  single_density_k10                 200   0.00232   0.0329   50.76 ± 1.29
+  single_eccentricity                200   0.00207   0.0293   50.92 ± 1.81
+  single_knn_k10                     200   0.00152   0.0215   42.76 ± 1.28
+  single_density_k30                 200   0.00112   0.0158   50.88 ± 2.67
+
+Summary → results/orbit5k_filt_sweep/summary.csv
+Total: 80.2 min

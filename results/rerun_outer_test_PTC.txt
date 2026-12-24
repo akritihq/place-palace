@@ -1,0 +1,18 @@
+PTC: 5 seeds x 10 folds; 45 filtrations ranked; 145 distinct (fold, filt) embeddings to fit
+  diagrams ready in 1.0s, L=17.600
+  14/145
+  28/145
+  42/145
+  56/145
+  70/145
+  84/145
+  98/145
+  112/145
+  126/145
+  140/145
+wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_ptc.csv
+
+=== PTC: outer-fold test accuracy (mean ± sd over seed x fold) ===
+  mah      n= 50  test  61.2 ±  9.5   (inner-CV at pick  61.1)   top filts: {'nodelabel+betw': 47, 'deg+betw': 2, 'deg+eigen': 1}
+  gamma    n= 50  test  57.8 ±  9.3   (inner-CV at pick  59.3)   top filts: {'deg+betw': 27, 'deg+forman': 5, 'deg+eigen': 4}
+  innercv  n= 50  test  57.0 ±  8.5   (inner-CV at pick  62.9)   top filts: {'edge_betweenness': 12, 'hks_t5': 8, 'nodelabel+betw': 5}

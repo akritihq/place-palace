@@ -66,6 +66,54 @@ DIAG_DIR = ROOT / "data" / "diagrams"
 DIAG_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def _graph_diagram_code_tag() -> str:
+    """Tag that versions the graph-diagram cache files.
+
+    Until 2026-12-14 the cache key was only (dataset, filtration, dims, mode), so a cache written
+    by an older version of this module was silently reused: the graph tables of 2026-11 read
+    caches from 2026-05 that the current code does not reproduce on COX2, DHFR, PTC, NCI1 and
+    NCI109 (notes/from-adaptive-windows-2026-12-13.md). The tag hashes the source of this
+    module's graph section (everything above the point-cloud marker, comments included, so any
+    edit there invalidates the caches) together with the networkx, gudhi and GraphRicciCurvature
+    versions, which also determine the diagrams.
+    """
+    import hashlib
+    src = Path(__file__).read_text()
+    marker = "# Point cloud \u2192 persistence"
+    cut = src.find(marker)
+    graph_src = src if cut < 0 else src[:cut]
+    vers = [f"networkx={nx.__version__}"]
+    try:
+        import gudhi
+        vers.append(f"gudhi={gudhi.__version__}")
+    except ImportError:
+        vers.append("gudhi=none")
+    try:
+        from importlib.metadata import version
+        vers.append(f"GraphRicciCurvature={version('GraphRicciCurvature')}")
+    except Exception:
+        vers.append("GraphRicciCurvature=none")
+    h = hashlib.sha256((graph_src + "\n" + ";".join(vers)).encode()).hexdigest()[:10]
+    return h, vers
+
+
+GRAPH_DIAGRAM_TAG, GRAPH_DIAGRAM_TAG_INPUTS = _graph_diagram_code_tag()
+
+
+def graph_diagram_cache_path(dataset_name: str, filtration: str, dims, extended: bool = False,
+                             union_h0: bool = False) -> Path:
+    """Path of the cached diagrams for (dataset, filtration, dims, mode) under the current code tag.
+    Every reader of data/diagrams/ graph caches should go through this (or
+    graphs_to_persistence_cached), never build the file name itself.
+
+    The suffix names what graph_to_persistence computes: union_h0 takes precedence over extended
+    there (its branch returns first), so extended=True, union_h0=True computes the union-H0
+    diagrams, not extended persistence. Before 2026-12-14 both calls were cached as "_ext", and
+    whichever ran first on a (dataset, filtration) decided what every later reader got."""
+    mode_suffix = "_union" if union_h0 else ("_ext" if extended else "")
+    return DIAG_DIR / f"{dataset_name}_{filtration}_{_dims_tag(sorted(set(dims)))}{mode_suffix}_{GRAPH_DIAGRAM_TAG}.pkl"
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # Graph → filtration → persistence diagram
 # ══════════════════════════════════════════════════════════════════════════
@@ -677,13 +725,16 @@ def graphs_to_persistence_cached(graphs: list,
     dims = sorted(set(dims))
     compute_max_dim = max(dims)
 
-    mode_suffix = "_ext" if extended else ("_union" if union_h0 else "")
-    cache_path = DIAG_DIR / f"{dataset_name}_{filtration}_{_dims_tag(dims)}{mode_suffix}.pkl"
+    cache_path = graph_diagram_cache_path(dataset_name, filtration, dims, extended, union_h0)
     if cache_path.exists() and not recompute:
         with open(cache_path, "rb") as f:
             return pickle.load(f)
 
-    mode_str = "extended" if extended else ("union_h0" if union_h0 else "ordinary")
+    mode_str = "union_h0" if union_h0 else ("extended" if extended else "ordinary")
+    if union_h0 and extended:
+        import warnings
+        warnings.warn("graphs_to_persistence_cached: union_h0=True overrides extended=True "
+                      "(graph_to_persistence computes the union-H0 diagrams)", stacklevel=2)
     print(f"Computing persistence for {dataset_name} "
           f"({filtration}, {_dims_tag(dims)}, {mode_str}) ...")
     all_diags = []
@@ -695,8 +746,16 @@ def graphs_to_persistence_cached(graphs: list,
                                    union_h0=union_h0)
         all_diags.append({d: raw[d] for d in dims})
 
-    with open(cache_path, "wb") as f:
+    # atomic write: concurrent builders of the same file never expose a partial pickle
+    tmp = cache_path.with_name(f".{cache_path.name}.{os.getpid()}.tmp")
+    with open(tmp, "wb") as f:
         pickle.dump(all_diags, f)
+    os.replace(tmp, cache_path)
+    import json, datetime
+    meta = {"dataset": dataset_name, "filtration": filtration, "dims": dims, "mode": mode_str,
+            "n_graphs": len(all_diags), "tag": GRAPH_DIAGRAM_TAG, "tag_inputs": GRAPH_DIAGRAM_TAG_INPUTS,
+            "written": datetime.datetime.now().isoformat(timespec="seconds")}
+    cache_path.with_suffix(".json").write_text(json.dumps(meta, indent=1))
 
     return all_diags
 

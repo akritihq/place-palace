@@ -57,9 +57,10 @@ def make_landmark_grid(R: float, L: float,
     ----------
     R  : scale
     L  : frame size
-    max_landmarks : if > 0, randomly subsample the grid to this size.
-                    This preserves scale resolution (R stays small) while
-                    controlling embedding dimension.
+    max_landmarks : if > 0 and the grid is larger, keep a uniformly random subset of this size
+                    (seeded).  This preserves scale resolution (R stays small) while
+                    controlling embedding dimension, but the result is no longer the lattice
+                    G_R of PLACE (Paper I), whose definition has no subsampling.
     seed : random seed for subsampling
 
     Returns
@@ -349,6 +350,7 @@ def estimate_tau_star(diagrams_by_class: List[List[np.ndarray]],
 
     try:
         import gudhi
+        from utils.bottleneck import bottleneck_exact
     except ImportError:
         return proxy
 
@@ -368,7 +370,7 @@ def estimate_tau_star(diagrams_by_class: List[List[np.ndarray]],
     within, between = [], []
     for i in range(n):
         for j in range(i + 1, n):
-            dist = gudhi.bottleneck_distance(sub_dgms[i], sub_dgms[j])
+            dist = bottleneck_exact(sub_dgms[i], sub_dgms[j])
             if sub_labels[i] == sub_labels[j]:
                 within.append(dist)
             else:

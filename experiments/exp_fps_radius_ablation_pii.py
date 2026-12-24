@@ -4,7 +4,7 @@ exp_fps_radius_ablation_pii.py
 
 FPS-radius (alpha) x seed x dataset robustness ablation for Paper II.
 
-Closes JMLR-blocker #8 (script-side): produces a per-(dataset, alpha,
+Produces a per-(dataset, alpha,
 seed, fold) accuracy CSV that supports the headline-configuration
 robustness claim and identifies the operationally-flat range of alpha.
 
@@ -21,7 +21,7 @@ Output:
   results/paper_II/tables/fps_radius_ablation.csv
     columns: dataset, filt, K, alpha, seed, fold, n_train, n_test, acc
 
-Cluster usage (Pegasus@GW):
+Usage:
   python experiments/exp_fps_radius_ablation_pii.py
   python experiments/exp_fps_radius_ablation_pii.py MUTAG DHFR
   python experiments/exp_fps_radius_ablation_pii.py --alpha-grid 0.50 1.00 1.75 3.00
@@ -135,11 +135,11 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = ['dataset', 'filt', 'K', 'alpha', 'seed', 'fold',
                   'n_train', 'n_test', 'acc']
-    new_file = not args.out.exists()
-    with open(args.out, 'a', newline='') as f:
+    # overwrite: an earlier version appended, so the 2026-11 re-run landed after the pre-cap
+    # rows (split 2026-12-11 into fps_radius_ablation.csv and fps_radius_ablation_precap.csv)
+    with open(args.out, 'w', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
-        if new_file:
-            writer.writeheader()
+        writer.writeheader()
 
         for (name, filt) in selected:
             for alpha in args.alpha_grid:

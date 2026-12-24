@@ -1,0 +1,14 @@
+config,filtrations,K_dim,test_mean,test_std,train_mean,gamma_mean,gamma_std,gamma_over_sqrtK
+concat_alpha+eccentricity,alpha+eccentricity,400,87.3,1.09,91.21,0.3682,0.0118,0.01841
+single_kde,kde,200,46.9,2.58,55.62,0.0879,0.0068,0.00621
+concat_alpha+kde,alpha+kde,400,87.74,0.88,93.73,0.1211,0.0059,0.00606
+single_alpha,alpha,200,87.82,0.73,90.02,0.0832,0.0034,0.00589
+concat_alpha+density_k5,alpha+density_k5,400,88.68,1.38,92.31,0.0905,0.0040,0.00453
+concat_alpha+density_k10,alpha+density_k10,400,89.22,1.00,92.67,0.0898,0.0047,0.00449
+concat_alpha+knn_k10,alpha+knn_k10,400,83.24,1.85,94.67,0.0863,0.0101,0.00431
+concat_alpha+density_k30,alpha+density_k30,400,89.22,0.95,92.14,0.0848,0.0034,0.00424
+single_density_k5,density_k5,200,48.66,1.71,55.06,0.0354,0.0047,0.0025
+single_density_k10,density_k10,200,50.76,1.36,57.55,0.0329,0.0083,0.00232
+single_eccentricity,eccentricity,200,50.92,1.91,54.75,0.0293,0.0044,0.00207
+single_knn_k10,knn_k10,200,42.76,1.35,49.19,0.0215,0.0246,0.00152
+single_density_k30,density_k30,200,50.88,2.81,56.65,0.0158,0.0025,0.00112

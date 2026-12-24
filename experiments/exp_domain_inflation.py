@@ -37,7 +37,7 @@ from sklearn.svm import SVC
 
 import gudhi
 
-from embedding.nonuniform import NonUniformEmbedding, farthest_point_sampling
+from embedding.nonuniform import NonUniformEmbedding, farthest_point_sampling, nn_radii
 from utils.datasets import noisy_circle_pointcloud
 
 OUT_DIR = Path('results/domain_inflation')
@@ -143,10 +143,9 @@ def fps_positions(diagrams, K, seed=0):
 
 def build_embedding(positions, L, tau, n_diagram=1):
     K = len(positions)
-    D = cdist(positions, positions, metric='chebyshev')
-    np.fill_diagonal(D, np.inf)
-    nn = D.min(axis=1)
-    radii = np.clip(0.75 * nn, tau / 2.0, 4.0 * tau)
+    # alpha = 0.75 times the nearest-landmark distance, clipped and capped (eq:config_def), for both
+    # placements; the cap was missing here until rc3
+    radii = nn_radii(positions, 0.75, tau)
     weights = np.full(K, 1.0 / np.sqrt(K))
     return NonUniformEmbedding(
         positions=positions, radii=radii, weights=weights,
@@ -263,7 +262,7 @@ def main():
                 acc  = cv_acc(X_tr, X_te, labels[tri], labels[tei], fi)
                 fold_accs.append(acc)
 
-            m, s = float(np.nanmean(fold_accs)*100), float(np.nanstd(fold_accs)*100)
+            m, s = float(np.nanmean(fold_accs)*100), float(np.nanstd(fold_accs, ddof=1)*100)
             log(f"  ell={ell}  {placement:>10s}: {m:5.1f} +/- {s:4.1f} %")
             rows.append({
                 'ell': ell, 'L_eff': Lmax, 'tau': tau,

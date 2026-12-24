@@ -59,12 +59,20 @@ OUT_DIR = Path(__file__).resolve().parent.parent / "results" / "paper_II"
 # Loading + filtering
 # ----------------------------------------------------------------------
 def load_combined_diagrams(dataset: str, filtrations: list[str]) -> list[np.ndarray]:
-    """Load and concatenate H_0+H_1 across filtrations, one diagram per graph."""
-    sub_lists = []
-    for f in filtrations:
-        path = DATA_DIR / f"{dataset}_{f}_H0H1_ext.pkl"
-        with open(path, "rb") as fh:
-            sub_lists.append(pickle.load(fh))
+    """Load and concatenate H_0+H_1 across filtrations, one diagram per graph.
+
+    The diagrams are those of the graph pipeline (grid_common.build_graph_diagrams): union of sub- and
+    superlevel ordinary H0 plus ordinary H1 (union_h0=True), so the audits examine the embedding the
+    tables use. They come through utils.persistence.graphs_to_persistence_cached, so the cache file
+    carries the code tag and is built from the current code when missing. Until 2026-12-14 this read
+    data/diagrams/<ds>_<filt>_H0H1_ext.pkl by name, a file that held extended diagrams on some data
+    sets and union-H0 diagrams on others (notes/graph-cache-collision-2026-12-14.md)."""
+    from utils.datasets import load_dataset
+    from utils.persistence import graphs_to_persistence_cached
+    graphs, _ = load_dataset(dataset)
+    sub_lists = [graphs_to_persistence_cached(graphs, dataset_name=dataset, filtration=f, dims=[0, 1],
+                                              union_h0=True)
+                 for f in filtrations]
 
     n_graphs = min(len(sl) for sl in sub_lists)
     out = []
