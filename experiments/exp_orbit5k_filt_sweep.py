@@ -261,9 +261,9 @@ def run_config(config_name, filt_names, dgms_per_filt, L_per_filt, labels,
     train_accs = np.array([r[2] for r in results]) * 100
     gammas = np.array([r[4] for r in results])
     K_dim = results[0][5]
-    mean_te, std_te = test_accs.mean(), test_accs.std()
+    mean_te, std_te = test_accs.mean(), test_accs.std(ddof=1)
     mean_tr = train_accs.mean()
-    gamma_mean = gammas.mean(); gamma_std = gammas.std()
+    gamma_mean = gammas.mean(); gamma_std = gammas.std(ddof=1)
     gamma_over = gamma_mean / np.sqrt(K_dim)
 
     # Write per-fold CSV

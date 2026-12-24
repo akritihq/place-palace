@@ -48,18 +48,32 @@ Corrections from A. D. Silberman's reviews of rc1 (pull request #1, 2026-11-20 a
    the copies in `init_nonuniform_from_data`, `init_nonuniform_class_weighted` and the seven scripts that
    rebuild radii (push92, reproduce_90, domain inflation, kernel comparison, filtration sweep, gamma
    consolidate, gamma sigma). The radii are bit-for-bit identical to before in all nine. T10 now checks
-   that no other copy of the rule exists, that all seven scripts call `nn_radii`, and the cap at run time;
-   it covered two of the seven before.
+   that all seven scripts call `nn_radii` and that the cap holds at run time (it covered two of the seven
+   before), and it scans the source for another copy of the rule. The scan finds the one-line form
+   `np.clip(... tau ...)` only: a call split over lines, `np.minimum(np.maximum(...))` or `.clip(...)`
+   would pass it, so the run-time checks are the safeguard.
 10. `init_nonuniform_class_weighted` stores `tau`, `alpha`, `cap_enforced` and the training support, as
     `init_nonuniform_from_data` does, so `admissibility()` runs on its output. Nothing calls it.
 11. The docstring of `embedding.make_landmark_grid` says that `max_landmarks` keeps a random subset of the
     lattice, which PLACE's definition of G_R does not do (this predates rc1).
-12. The H0 joint-feature task and domain inflation report the sample standard deviation of the folds,
-    as every other table has since rc2; they reported the population one.
+12. The H0 joint-feature task and domain inflation report the sample standard deviation of the folds;
+    they reported the population one. (This entry first said every other table had used the sample s.d.
+    since rc2; five Orbit5k scripts had not, item 14.)
 13. Recorded here, no code change: the reference configuration's gamma-hat is 0.0898 (gamma-hat/sqrt K =
     0.00449, K = 400) under the cap, from rc2 on; rc1, uncapped, had 0.368, and arXiv v1 0.246. The paper
     uses the capped value. `results/orbit5k_reproduce_90_capfix.txt` still prints "(paper: 90.4 +/- 1.1%)",
     a label from before the script's print was changed to 89.2; the numbers in that log are current.
+14. **Sample s.d. in five more Orbit5k scripts**: `exp_reproduce_orbit5k_90.py` (reference configuration),
+    `exp_palace_kernel_comparison.py`, `exp_palace_gamma_sigma.py`, `exp_orbit5k_filt_sweep.py` and
+    `exp_palace_gamma_consolidate.py` reported the population s.d. of their ten folds; they now report the
+    sample s.d., as `exp_orbit5k_push92.py` has since rc2 (its progress print is aligned too). The stored
+    results were converted without re-running: each is the s.d. of one seed's ten folds, so the sample
+    value is the population value times sqrt(10/9). The filtration sweep's summary was recomputed from its
+    per-fold files instead, and the reference configuration's from the per-fold accuracies in its log,
+    with the same result. The means do not change; the reference configuration is 89.22 +/- 1.00 (was
+    +/- 0.95). The run logs (`results/*_capfix.txt`) are left as printed. Not changed: the Paper I scripts
+    `selector_ablation_committed.py` and `exp_ballester_rieck_demo.py` (population s.d., behind the
+    published Paper I tables) and `exp_palace_gamma_sanity.py` (behind no table).
 
 ### Re-runs
 

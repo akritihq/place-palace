@@ -139,9 +139,9 @@ def run_config(K, shrink, dgms_a, dgms_d, labels, L_a, L_d, folds):
     K_dim      = fold_results[0][5]
     return {
         'K': K, 'shrink': shrink, 'K_dim': K_dim,
-        'acc_mean': test_accs.mean(), 'acc_std': test_accs.std(),
+        'acc_mean': test_accs.mean(), 'acc_std': test_accs.std(ddof=1),
         'train_mean': train_accs.mean(),
-        'gamma_mean': gammas.mean(), 'gamma_std': gammas.std(),
+        'gamma_mean': gammas.mean(), 'gamma_std': gammas.std(ddof=1),
         'gamma_over_sqrtK': gammas.mean() / np.sqrt(K_dim),
     }
 

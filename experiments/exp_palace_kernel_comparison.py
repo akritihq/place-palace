@@ -223,12 +223,12 @@ def main():
         s_str = ('—' if all(s is None for s in sigmas)
                  else f'{np.mean([s for s in sigmas if s is not None]):.5f}')
         C_median = np.median(Cs)
-        log(f"  {k:<7s}  test={tev.mean():.2f}±{tev.std():.2f}%   "
+        log(f"  {k:<7s}  test={tev.mean():.2f}±{tev.std(ddof=1):.2f}%   "
             f"train={trv.mean():.2f}%   gap={trv.mean()-tev.mean():.2f}   "
             f"σ_mean={s_str}   C_median={C_median}")
         rows.append({
             'kernel': k, 'K_dim': K_dim,
-            'acc_mean': tev.mean(), 'acc_std': tev.std(),
+            'acc_mean': tev.mean(), 'acc_std': tev.std(ddof=1),
             'train_mean': trv.mean(),
             'gap': trv.mean() - tev.mean(),
             'sigma_str': s_str, 'C_median': C_median,

@@ -43,7 +43,7 @@ below (`nu_coherence_pii`, `cor32_regularity`, `fps_radius_ablation`,
 ```bash
 pip install -r requirements.txt
 python experiments/test_paper2_definitions.py      # code vs. definitions, T1-T11 (~3 min, see below)
-python experiments/exp_reproduce_orbit5k_90.py     # PALACE Orbit5k reference configuration (89.22 +/- 0.95)
+python experiments/exp_reproduce_orbit5k_90.py     # PALACE Orbit5k reference configuration (89.22 +/- 1.00)
 python experiments/exp_orbit5k_push92.py           # PALACE Orbit5k sweep; headline cell 91.1 +/- 1.2
 python experiments/full_selector_hierarchy.py      # selector validation across 10 datasets
 ```
@@ -91,7 +91,7 @@ table reports a mean); they are tracked in this repository.
 | Table / figure | Script | Results file(s) |
 |----------------|--------|-----------------|
 | Tab. `push92`, `qtune` (Orbit5k sweep, 3 seeds x 10 folds; headline cell 91.1 +/- 1.2, sweep max 91.14 +/- 1.22) | `experiments/exp_orbit5k_push92.py` (`PUSH92_SEEDS=42,43,44`; per-configuration runs merged by `experiments/push92_merge.py capfix`) | `results/orbit5k_final_sweep/push92_capfix.csv`, `push92_folds_capfix.csv` |
-| Tab. `palace_headline` (reference configuration, 89.22 +/- 0.95) | `experiments/exp_reproduce_orbit5k_90.py` | `results/orbit5k_reproduce_90_capfix.txt` |
+| Tab. `palace_headline` (reference configuration, 89.22 +/- 1.00) | `experiments/exp_reproduce_orbit5k_90.py` | `results/orbit5k_reproduce_90_capfix.txt` |
 | Tab. `orbit_sweep` (landmark budget K) | `experiments/exp_orbit5k_ksweep_capped.py` (`ORBIT_KSWEEP_K=<K>`) | `results/orbit5k_ksweep_capped/ksweep_K<K>.csv` |
 | Tab. `orbit_same_classifier` (PI and landscapes through PALACE's classifiers) | `experiments/exp_orbit5k_same_classifier.py` (`SAME_METHOD=palace\|pi\|pi_wide\|landscape`, `SAME_SEED`) | `results/orbit5k_same_classifier/<method>_seed<seed>.csv` |
 | Tab. `alpha_gamma` and the K axis | `experiments/exp_palace_gamma_consolidate.py` | `results/orbit5k_gamma_consolidate.csv`, `results/orbit5k_gamma_consolidate_capfix.txt` |

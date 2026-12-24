@@ -166,15 +166,15 @@ def main():
         trv = np.array(per_sigma[s]['train'])
         gms = np.array(per_sigma[s]['gamma'])
         Cs = per_sigma[s]['C']
-        log(f"  {s:>10.1e}  {tev.mean():>6.2f}±{tev.std():<5.2f}  "
-            f"{gms.mean():>8.4f}±{gms.std():<7.4f}  "
+        log(f"  {s:>10.1e}  {tev.mean():>6.2f}±{tev.std(ddof=1):<5.2f}  "
+            f"{gms.mean():>8.4f}±{gms.std(ddof=1):<7.4f}  "
             f"{gms.mean()/np.sqrt(K_dim):>10.5f}   "
             f"train={trv.mean():.2f}   C={np.median(Cs)}")
         rows.append({
             'sigma': s, 'K_dim': K_dim,
-            'acc_mean': tev.mean(), 'acc_std': tev.std(),
+            'acc_mean': tev.mean(), 'acc_std': tev.std(ddof=1),
             'train_mean': trv.mean(), 'gap': trv.mean() - tev.mean(),
-            'gamma_mean': gms.mean(), 'gamma_std': gms.std(),
+            'gamma_mean': gms.mean(), 'gamma_std': gms.std(ddof=1),
             'gamma_over_sqrtK': gms.mean() / np.sqrt(K_dim),
             'C_median': np.median(Cs),
         })

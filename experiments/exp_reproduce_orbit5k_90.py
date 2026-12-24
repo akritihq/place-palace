@@ -227,7 +227,7 @@ def main():
     gammas = np.array([r[4] for r in results])
     K_dim = results[0][5]
 
-    mean_te, std_te = test_accs.mean(), test_accs.std()
+    mean_te, std_te = test_accs.mean(), test_accs.std(ddof=1)
     mean_tr = train_accs.mean()
     gamma_mean = gammas.mean()
     gamma_over_sqrtK = gamma_mean / np.sqrt(K_dim)
@@ -247,7 +247,7 @@ def main():
             w.writerow([fi, 100*te, 100*tr, c, g, kd])
         w.writerow([])
         w.writerow(['mean', mean_te, mean_tr, '', gamma_mean, K_dim])
-        w.writerow(['std', std_te, train_accs.std(), '', gammas.std(), ''])
+        w.writerow(['std', std_te, train_accs.std(ddof=1), '', gammas.std(ddof=1), ''])
     log(f'\nSaved → {out}')
     log(f'\nTotal: {(time.time()-t0)/60:.1f} min')
 

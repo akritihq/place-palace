@@ -351,9 +351,9 @@ def main():
             best = max(wf.mean(), wq.mean(), xg.mean())
             marker = " ***" if best >= 91.5 else (" **" if best >= 91.0 else "")
             log(f"  {exp['name']:<25s} K={K:<3d} α={shrink:<4.2f} dim={dim:4d} seed={seed}  "
-                f"WLK={wf.mean():.2f}±{wf.std():.2f}  "
-                f"WLK-q={wq.mean():.2f}±{wq.std():.2f}(q̃={np.median(qs):.2f})  "
-                f"XGB={xg.mean():.1f}±{xg.std():.1f}  "
+                f"WLK={wf.mean():.2f}±{wf.std(ddof=1):.2f}  "
+                f"WLK-q={wq.mean():.2f}±{wq.std(ddof=1):.2f}(q̃={np.median(qs):.2f})  "
+                f"XGB={xg.mean():.1f}±{xg.std(ddof=1):.1f}  "
                 f"({time.time()-t0:.0f}s){marker}")
 
     # Save

@@ -1,3 +1,7 @@
+Computing persistence for MUTAG (degree, H0H1, union_h0) ...
+  100/188
+Computing persistence for MUTAG (hks_t10, H0H1, union_h0) ...
+  100/188
 landmarks built: [200, 200, 200]  (K=200 requested; code builds (K//n_classes)*n_classes)
 [PASS] T1 embed == 2^{-3/2} w phi ; rho_nu == 2^{-3/2} tau w_min/4 (code consistent; paper has no 2^{-3/2})  max diff 0.0e+00; rho_nu 6.250e-04 vs 6.250e-04
 [PASS] T2 d_B1_batch == eq:db_single  max diff 0.0e+00
