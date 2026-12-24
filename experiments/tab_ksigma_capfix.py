@@ -1,6 +1,6 @@
 """tab:ksigma_sensitivity from the post-cap (K, sigma) grid on MUTAG and PTC.
 
-Inputs: results/filtration_grid/analysis/ksigma_union/ (MUTAG) and ksigma_capfix/ (PTC),
+Inputs: results/filtration_grid/analysis/ksigma_dedupe/ (cluster/wave_graph.sbatch tasks 740-829),
 gamma_filt_<ds>_K<K>_sig<s>_seed<S>.csv
 (cluster/wave_jmlr.sbatch tasks 82-171: analyze_gamma_filt.py, clearance cap enforced,
 tau_hat by the exact bottleneck distance (Hera)).
@@ -19,9 +19,9 @@ from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
 A = ROOT / 'results' / 'filtration_grid' / 'analysis'
-# MUTAG cells from the union-H0 rerun (its old caches held extended diagrams; notes/graph-cache-collision-2026-12-14.md);
-# PTC's caches were already union-H0, so its ksigma_capfix cells stand
-DIRS = {'mutag': A / 'ksigma_union', 'ptc': A / 'ksigma_capfix'}
+# Both data sets from the 2026-12-24 run with distinct landmarks (fps_dedupe, the default): union-H0 diagrams, cap,
+# Ledoit-Wolf rho_Mah. Earlier grids are kept in ksigma_capfix/ (2026-12-13) and ksigma_union/ (2026-12-14).
+DIRS = {'mutag': A / 'ksigma_dedupe', 'ptc': A / 'ksigma_dedupe'}
 OUT = ROOT / 'results' / 'paper_II' / 'tables' / 'tab_ksigma_capfix.csv'
 STATS = ['gamma_over_sqrt_K', 'fisher_kernel_pooled', 'rho_mahalanobis', 'tau_hat', 'rho_nu_hat']
 

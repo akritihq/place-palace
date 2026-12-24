@@ -1,5 +1,5 @@
 DHFR: 5 seeds x 10 folds; 45 filtrations ranked; 150 distinct (fold, filt) embeddings to fit
-  diagrams ready in 2.5s, L=59.400
+  diagrams ready in 3.3s, L=59.400
   15/150
   30/150
   45/150
@@ -10,9 +10,9 @@ DHFR: 5 seeds x 10 folds; 45 filtrations ranked; 150 distinct (fold, filt) embed
   120/150
   135/150
   150/150
-wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_dhfr.csv
+wrote results/filtration_grid/analysis/dedupe/outer_test_selected_dhfr.csv
 
 === DHFR: outer-fold test accuracy (mean ± sd over seed x fold) ===
-  mah      n= 50  test  76.0 ±  4.7   (inner-CV at pick  76.2)   top filts: {'nodelabel+betw': 43, 'deg+betw': 7}
-  gamma    n= 50  test  60.9 ±  0.6   (inner-CV at pick  60.9)   top filts: {'ricci': 50}
-  innercv  n= 50  test  80.5 ±  4.1   (inner-CV at pick  80.9)   top filts: {'ricci+hks10': 24, 'hks_t10': 10, 'hks_t25': 9}
+  mah      n= 50  test  76.2 ±  4.6   (inner-CV at pick  76.1)   top filts: {'nodelabel+betw': 50}
+  gamma    n= 50  test  61.3 ±  1.5   (inner-CV at pick  61.8)   top filts: {'ricci': 43, 'core_number': 7}
+  innercv  n= 50  test  80.1 ±  4.1   (inner-CV at pick  80.9)   top filts: {'ricci+hks10': 22, 'hks_t10': 12, 'hks_t25': 10}

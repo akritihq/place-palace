@@ -1,18 +1,18 @@
-IMDB-M: 5 seeds x 10 folds; 53 filtrations ranked; 125 distinct (fold, filt) embeddings to fit
-  diagrams ready in 0.9s, L=73.700
-  12/125
-  24/125
-  36/125
-  48/125
-  60/125
-  72/125
-  84/125
-  96/125
-  108/125
-  120/125
-wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_imdb-m.csv
+IMDB-M: 5 seeds x 10 folds; 53 filtrations ranked; 130 distinct (fold, filt) embeddings to fit
+  diagrams ready in 0.3s, L=73.700
+  13/130
+  26/130
+  39/130
+  52/130
+  65/130
+  78/130
+  91/130
+  104/130
+  117/130
+  130/130
+wrote results/filtration_grid/analysis/dedupe/outer_test_selected_imdb-m.csv
 
 === IMDB-M: outer-fold test accuracy (mean ± sd over seed x fold) ===
-  mah      n= 50  test  43.0 ±  3.6   (inner-CV at pick  43.5)   top filts: {'betw+jaccard': 36, 'deg+forman': 14}
-  gamma    n= 50  test  42.0 ±  4.1   (inner-CV at pick  43.0)   top filts: {'betw+ricci': 24, 'betweenness': 15, 'betw+jaccard': 6}
-  innercv  n= 50  test  43.5 ±  3.4   (inner-CV at pick  44.1)   top filts: {'betw+jaccard': 23, 'jaccard': 8, 'betw+ricci': 6}
+  mah      n= 50  test  42.7 ±  3.7   (inner-CV at pick  43.3)   top filts: {'betw+jaccard': 26, 'deg+forman': 21, 'deg+ricci': 3}
+  gamma    n= 50  test  42.5 ±  3.7   (inner-CV at pick  43.2)   top filts: {'betw+ricci': 28, 'betweenness': 11, 'betw+jaccard': 9}
+  innercv  n= 50  test  43.3 ±  3.7   (inner-CV at pick  44.2)   top filts: {'betw+jaccard': 20, 'jaccard': 11, 'deg+closeness': 8}

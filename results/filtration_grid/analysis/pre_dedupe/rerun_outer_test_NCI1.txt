@@ -1,0 +1,18 @@
+NCI1: 5 seeds x 10 folds; 14 filtrations ranked; 129 distinct (fold, filt) embeddings to fit
+  diagrams ready in 5.6s, L=40.700
+  12/129
+  24/129
+  36/129
+  48/129
+  60/129
+  72/129
+  84/129
+  96/129
+  108/129
+  120/129
+wrote <PLEB_HOME>/results/filtration_grid/analysis/outer_test_selected_nci1.csv
+
+=== NCI1: outer-fold test accuracy (mean ± sd over seed x fold) ===
+  mah      n= 50  test  71.4 ±  2.5   (inner-CV at pick  71.1)   top filts: {'deg+betw': 50}
+  gamma    n= 50  test  60.3 ±  2.3   (inner-CV at pick  60.6)   top filts: {'jaccard': 46, 'forman_ricci': 4}
+  innercv  n= 50  test  70.8 ±  2.5   (inner-CV at pick  71.2)   top filts: {'deg+betw': 21, 'betw+ricci': 19, 'hks_t10': 9}

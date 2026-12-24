@@ -1,0 +1,18 @@
+DD: 5 seeds x 10 folds; 15 filtrations ranked; 128 distinct (fold, filt) embeddings to fit
+  diagrams ready in 4.6s, L=17.600
+  12/128
+  24/128
+  36/128
+  48/128
+  60/128
+  72/128
+  84/128
+  96/128
+  108/128
+  120/128
+wrote <PLEB_HOME>/results/filtration_grid/analysis/outer_test_selected_dd.csv
+
+=== DD: outer-fold test accuracy (mean ± sd over seed x fold) ===
+  mah      n= 50  test  76.0 ±  3.2   (inner-CV at pick  76.2)   top filts: {'jaccard': 27, 'jaccard+hks10': 19, 'clustering': 3}
+  gamma    n= 50  test  75.2 ±  3.3   (inner-CV at pick  75.3)   top filts: {'deg+ricci': 50}
+  innercv  n= 50  test  75.9 ±  3.2   (inner-CV at pick  76.4)   top filts: {'jaccard': 23, 'jaccard+hks10': 20, 'clustering': 3}

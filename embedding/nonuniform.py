@@ -921,7 +921,7 @@ class CertifiedClassifier:
 # ══════════════════════════════════════════════════════════════════════════
 
 def farthest_point_sampling(pts: np.ndarray, K: int,
-                            seed: int = 0) -> np.ndarray:
+                            seed: int = 0, exclude: Optional[np.ndarray] = None) -> np.ndarray:
     """
     Greedy farthest-point sampling on diagram points.
 
@@ -937,10 +937,27 @@ def farthest_point_sampling(pts: np.ndarray, K: int,
     rng = np.random.default_rng(seed)
     M = len(pts)
     if M <= K:
-        return pts.copy()
+        if exclude is None:
+            return pts.copy()
+        # every point would be taken: keep each distinct position once, minus those excluded
+        _, first = np.unique(pts, axis=0, return_index=True)
+        keep = pts[np.sort(first)]
+        if len(exclude):
+            keep = keep[~(keep[:, None, :] == np.asarray(exclude)[None, :, :]).all(axis=2).any(axis=1)]
+        return keep
 
     selected = [rng.integers(M)]
     min_dists = np.full(M, np.inf)
+    if exclude is not None and len(exclude):
+        # points at the positions in `exclude` (landmarks another class already holds) are never
+        # picked, and the sampling stops once only such points, or copies of picks, remain; with no
+        # excluded point and enough distinct points the picks are exactly those of the plain sampler
+        banned = (pts[:, None, :] == np.asarray(exclude)[None, :, :]).all(axis=2).any(axis=1)
+        if banned.all():
+            return pts[:0]
+        if banned[selected[0]]:
+            selected = [int(rng.choice(np.flatnonzero(~banned)))]
+        min_dists[banned] = -np.inf
 
     for _ in range(K - 1):
         last = pts[selected[-1]]
@@ -953,7 +970,10 @@ def farthest_point_sampling(pts: np.ndarray, K: int,
         d_via = np.maximum(pers_last, pers_pts)
         d_B = np.minimum(d, d_via)
         min_dists = np.minimum(min_dists, d_B)
-        selected.append(np.argmax(min_dists))
+        nxt = np.argmax(min_dists)
+        if exclude is not None and not min_dists[nxt] > 0:
+            break                        # support exhausted: every remaining point repeats a pick
+        selected.append(nxt)
 
     return pts[selected]
 
@@ -987,10 +1007,21 @@ def init_nonuniform_from_data(diagrams_by_class: List[List[np.ndarray]],
                               n_diagram: int = 1,
                               seed: int = 0,
                               alpha: float = 0.75,
-                              enforce_cap: bool = True) -> NonUniformEmbedding:
+                              enforce_cap: bool = True,
+                              fps_dedupe: Optional[bool] = None) -> NonUniformEmbedding:
     """
     Initialize a NonUniformEmbedding from training data using
     class-aware farthest-point sampling.
+
+    fps_dedupe  : every landmark distinct (default since 2026-12-24).  Class-aware FPS runs on each class
+                  separately, and before this a point in two classes' supports could be picked by both,
+                  and a class with fewer distinct points than K/J repeated its own picks, giving identical
+                  landmarks with d_NN = 0 (MUTAG degree at K = 200: 5 distinct of 200; reported on
+                  akritihq/place-palace PR #2).  True skips points an earlier class already picked and
+                  stops a class's sampling when its support is exhausted, so the number of landmarks is
+                  min(K, distinct support points) and may be below K.  None reads the environment
+                  variable PLEB_FPS_DEDUPE ("0" restores the old behaviour, for reproducing pre-2026-12-24
+                  numbers); default on.
 
     enforce_cap : apply the diagonal-clearance cap r_k <= d_B(p_k, Delta) of Paper II
                   eq:config_def after the [tau/2, 4 tau] clip (default True since 2026-11-08;
@@ -1031,6 +1062,10 @@ def init_nonuniform_from_data(diagrams_by_class: List[List[np.ndarray]],
         pers = (pts_all[:, 1] - pts_all[:, 0]) / 2.0
         tau = float(np.median(pers))
 
+    if fps_dedupe is None:
+        import os
+        fps_dedupe = os.environ.get('PLEB_FPS_DEDUPE', '1') != '0'
+
     # Class-aware farthest-point sampling
     J = len(diagrams_by_class)
     K_per_class = max(1, K // J)
@@ -1045,10 +1080,14 @@ def init_nonuniform_from_data(diagrams_by_class: List[List[np.ndarray]],
                     cls_pts.append(valid)
         if cls_pts:
             cls_all = np.vstack(cls_pts)
-            fps = farthest_point_sampling(cls_all, K_per_class, seed=seed)
+            if fps_dedupe:
+                taken = np.vstack(positions_list) if positions_list else np.zeros((0, 2))
+                fps = farthest_point_sampling(cls_all, K_per_class, seed=seed, exclude=taken)
+            else:
+                fps = farthest_point_sampling(cls_all, K_per_class, seed=seed)
             positions_list.append(fps)
 
-    if not positions_list:
+    if not positions_list or not sum(len(p) for p in positions_list):
         raise ValueError("No valid points for landmark placement")
 
     positions = np.vstack(positions_list)[:K]
@@ -1063,6 +1102,7 @@ def init_nonuniform_from_data(diagrams_by_class: List[List[np.ndarray]],
     emb.tau = tau                      # the ONE separation scale (median half-persistence of
     emb.alpha = alpha                  # the training points); downstream code must reuse it
     emb.cap_enforced = enforce_cap
+    emb.fps_dedupe = bool(fps_dedupe)
     emb._support = pts_all             # training support R for lebesgue_number / is_admissible
     return emb
 

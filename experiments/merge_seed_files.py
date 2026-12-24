@@ -15,8 +15,12 @@ from utils.persistence import GRAPH_DIAGRAM_TAG
 ANALYSIS = Path(__file__).resolve().parents[1] / "results" / "filtration_grid" / "analysis"
 args = sys.argv[1:]
 out_suffix = "_with_mah"
-if args and args[0] == "--out":
-    out_suffix = args[1]; args = args[2:]
+while args and args[0] in ("--out", "--dir"):
+    if args[0] == "--out":
+        out_suffix = args[1]
+    else:
+        ANALYSIS = Path(args[1]).resolve()
+    args = args[2:]
 for ds in args:
     parts = sorted(ANALYSIS.glob(f"gamma_filt_{ds.lower()}_with_mah_seed*.csv"))
     if not parts:

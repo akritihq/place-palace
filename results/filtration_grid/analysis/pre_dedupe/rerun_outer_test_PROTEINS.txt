@@ -1,0 +1,18 @@
+PROTEINS: 5 seeds x 10 folds; 15 filtrations ranked; 146 distinct (fold, filt) embeddings to fit
+  diagrams ready in 3.4s, L=14.300
+  14/146
+  28/146
+  42/146
+  56/146
+  70/146
+  84/146
+  98/146
+  112/146
+  126/146
+  140/146
+wrote <PLEB_HOME>/results/filtration_grid/analysis/outer_test_selected_proteins.csv
+
+=== PROTEINS: outer-fold test accuracy (mean ± sd over seed x fold) ===
+  mah      n= 50  test  71.4 ±  3.8   (inner-CV at pick  70.7)   top filts: {'deg+ricci': 50}
+  gamma    n= 50  test  70.4 ±  4.9   (inner-CV at pick  70.1)   top filts: {'degree': 50}
+  innercv  n= 50  test  70.6 ±  3.9   (inner-CV at pick  71.8)   top filts: {'clustering': 24, 'jaccard': 15, 'deg+hks10': 7}

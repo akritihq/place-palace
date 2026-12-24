@@ -233,7 +233,7 @@ def main():
     gamma_over_sqrtK = gamma_mean / np.sqrt(K_dim)
 
     log(f'\n── Summary ──')
-    log(f'  Test accuracy : {mean_te:.2f} ± {std_te:.2f}% (paper: 89.2 ± 0.9%)')
+    log(f'  Test accuracy : {mean_te:.2f} ± {std_te:.2f}% (paper: 89.2 ± 1.0%)')
     log(f'  Train accuracy: {mean_tr:.2f}%')
     log(f'  γ̂ (mean over folds)    : {gamma_mean:.4f}')
     log(f'  γ̂/√K (K={K_dim})       : {gamma_over_sqrtK:.5f}')

@@ -1,18 +1,18 @@
-COX2: 5 seeds x 10 folds; 45 filtrations ranked; 121 distinct (fold, filt) embeddings to fit
-  diagrams ready in 2.3s, L=39.600
-  12/121
-  24/121
-  36/121
-  48/121
-  60/121
-  72/121
-  84/121
-  96/121
-  108/121
-  120/121
-wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_cox2.csv
+COX2: 5 seeds x 10 folds; 45 filtrations ranked; 134 distinct (fold, filt) embeddings to fit
+  diagrams ready in 2.0s, L=39.600
+  13/134
+  26/134
+  39/134
+  52/134
+  65/134
+  78/134
+  91/134
+  104/134
+  117/134
+  130/134
+wrote results/filtration_grid/analysis/dedupe/outer_test_selected_cox2.csv
 
 === COX2: outer-fold test accuracy (mean ± sd over seed x fold) ===
-  mah      n= 50  test  79.8 ±  4.3   (inner-CV at pick  81.2)   top filts: {'nodelabel+betw': 50}
-  gamma    n= 50  test  78.2 ±  0.8   (inner-CV at pick  78.2)   top filts: {'adamic_adar': 33, 'jaccard': 13, 'core_number': 4}
-  innercv  n= 50  test  79.4 ±  3.9   (inner-CV at pick  81.3)   top filts: {'nodelabel+betw': 29, 'nodelabel': 4, 'betw+closeness': 3}
+  mah      n= 50  test  79.6 ±  3.5   (inner-CV at pick  80.8)   top filts: {'nodelabel+betw': 50}
+  gamma    n= 50  test  78.2 ±  0.8   (inner-CV at pick  78.2)   top filts: {'core_number': 50}
+  innercv  n= 50  test  79.3 ±  3.9   (inner-CV at pick  81.2)   top filts: {'nodelabel+betw': 16, 'nodelabel+ricci': 9, 'nodelabel': 6}

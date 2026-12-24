@@ -1,18 +1,18 @@
-NCI109: 5 seeds x 10 folds; 14 filtrations ranked; 121 distinct (fold, filt) embeddings to fit
-  diagrams ready in 4.9s, L=42.900
-  12/121
-  24/121
-  36/121
-  48/121
-  60/121
-  72/121
-  84/121
-  96/121
-  108/121
-  120/121
-wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_nci109.csv
+NCI109: 5 seeds x 10 folds; 14 filtrations ranked; 72 distinct (fold, filt) embeddings to fit
+  diagrams ready in 5.1s, L=42.900
+  7/72
+  14/72
+  21/72
+  28/72
+  35/72
+  42/72
+  49/72
+  56/72
+  63/72
+  70/72
+wrote results/filtration_grid/analysis/dedupe/outer_test_selected_nci109.csv
 
 === NCI109: outer-fold test accuracy (mean ± sd over seed x fold) ===
-  mah      n= 50  test  71.3 ±  2.1   (inner-CV at pick  70.6)   top filts: {'deg+betw': 50}
-  gamma    n= 50  test  59.5 ±  2.1   (inner-CV at pick  59.5)   top filts: {'jaccard': 50}
-  innercv  n= 50  test  70.3 ±  1.9   (inner-CV at pick  70.6)   top filts: {'deg+betw': 29, 'betw+ricci': 16, 'nodelabel+ricci': 4}
+  mah      n= 50  test  71.1 ±  2.1   (inner-CV at pick  70.5)   top filts: {'deg+betw': 50}
+  gamma    n= 50  test  71.1 ±  2.1   (inner-CV at pick  70.5)   top filts: {'deg+betw': 50}
+  innercv  n= 50  test  70.7 ±  2.2   (inner-CV at pick  70.6)   top filts: {'deg+betw': 28, 'betw+ricci': 14, 'nodelabel+ricci': 6}

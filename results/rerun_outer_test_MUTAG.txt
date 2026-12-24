@@ -1,18 +1,18 @@
-MUTAG: 5 seeds x 10 folds; 45 filtrations ranked; 150 distinct (fold, filt) embeddings to fit
+MUTAG: 5 seeds x 10 folds; 45 filtrations ranked; 149 distinct (fold, filt) embeddings to fit
   diagrams ready in 1.0s, L=7.700
-  15/150
-  30/150
-  45/150
-  60/150
-  75/150
-  90/150
-  105/150
-  120/150
-  135/150
-  150/150
-wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_mutag.csv
+  14/149
+  28/149
+  42/149
+  56/149
+  70/149
+  84/149
+  98/149
+  112/149
+  126/149
+  140/149
+wrote results/filtration_grid/analysis/dedupe/outer_test_selected_mutag.csv
 
 === MUTAG: outer-fold test accuracy (mean ± sd over seed x fold) ===
-  mah      n= 50  test  84.7 ±  7.6   (inner-CV at pick  86.7)   top filts: {'nodelabel+betw': 47, 'deg+eigen': 2, 'betw+jaccard': 1}
-  gamma    n= 50  test  84.0 ±  8.2   (inner-CV at pick  84.0)   top filts: {'clustering': 41, 'jaccard': 9}
-  innercv  n= 50  test  87.5 ±  7.5   (inner-CV at pick  89.6)   top filts: {'jaccard+hks10': 11, 'hks_t10': 8, 'hks_t5': 8}
+  mah      n= 50  test  85.4 ±  7.2   (inner-CV at pick  86.9)   top filts: {'nodelabel+betw': 41, 'betw+forman': 4, 'deg+eigen': 3}
+  gamma    n= 50  test  84.0 ±  8.2   (inner-CV at pick  84.0)   top filts: {'jaccard': 27, 'clustering': 23}
+  innercv  n= 50  test  86.5 ±  7.9   (inner-CV at pick  89.5)   top filts: {'hks_t10': 11, 'hks_t5': 11, 'ricci+hks10': 7}

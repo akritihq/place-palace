@@ -1,5 +1,48 @@
 # Changelog
 
+## v2.0.0-rc5 (2026-12-24)
+
+### Correction: duplicate landmarks in class-aware FPS
+
+Reported by A. D. Silberman on pull request #2. `init_nonuniform_from_data` ran farthest-point sampling on
+each class separately and stacked the picks without removing repeats; a point in two classes' supports could
+be picked twice, and a class with fewer distinct points than its share of the budget repeated its own picks.
+A repeated landmark has d_NN = 0, so its radius fell to the lower clip tau/2 whatever alpha was, and its
+coordinate entered the additive kernel with multiplicity. At the graph-table settings (K = 200, alpha = 0.75)
+68% (IMDB-B) to 99.9% (PTC) of configurations had repeats, about half of the 200 landmarks on the molecular
+sets; degree diagrams on MUTAG have 5 distinct points. Orbit5k is not affected (no repeats at any budget
+used), so no Orbit5k number changes.
+
+1. `fps_dedupe` (default on; `PLEB_FPS_DEDUPE=0` restores the old behaviour): a class skips positions an
+   earlier class holds and stops when it has no new distinct point. The number of landmarks is
+   min(K, distinct training points): `K` is a budget. New test T12.
+2. `count_landmark_twins.py` and `compare_dedupe.py` measure the change; `merge_seed_files.py --dir` and
+   `exp_outer_test_selected_filt.py --analysis-dir` take the analysis directory.
+
+### Re-runs (5 seeds x 10 folds; previous runs kept in `results/filtration_grid/analysis/pre_dedupe/`)
+
+- **Graph table.** Every cell moves by at most 1.3 points (paired mean over 50 folds); the rho-Mah column by at
+  most 0.8. rho-Mah / nested CV: COX2 79.6 / 79.3, DHFR 76.2 / 80.1, MUTAG 85.4 / 86.5, NCI1 71.1 / 70.6,
+  PTC 61.3 / 55.7, PROTEINS 70.6 / 70.0, DD 76.1 / 75.5, IMDB-B 65.9 / 65.1, IMDB-M 42.7 / 43.3,
+  NCI109 71.1 / 70.7. Mean landmarks placed at K = 200: 106-120 on the six molecular sets, 158-167 on
+  PROTEINS and DD, 194-196 on IMDB-B/M.
+- **Selection statistics.** rho-Mah changes little (+0.50 to +0.94, strongest on 7 of 10 sets). The two
+  simpler rankers change a lot on the chemical sets: COX2 Fisher -0.52 -> -0.13 and gamma/sqrt K
+  -0.43 -> -0.09; MUTAG gamma/sqrt K -0.73 -> -0.29; NCI1 and NCI109 gamma/sqrt K turn positive. The earlier
+  "Fisher inverts on COX2" and "gamma/sqrt K negative on four of five chemical sets" came from the repeated
+  coordinates and are withdrawn. `results/paper_II/dedupe_comparison.txt` has the full before/after.
+- **(K, sigma) grid** (`ksigma_dedupe/`): rho-Mah and Fisher positive in all 18 cells.
+- **Certificate firing** (10 graph sets): still 0 of 11; ratios move by a few percent (IMDB-M most:
+  controlled radius 936x -> 684x the threshold).
+- **Audits.** Certificate bound: holds on 100% of pairs, median 11-19x the floor. Cor. 3.2 regularity: PTC
+  changes most (worst-case ratio 3.6e7; the variance-aware form fails by 147x, was 2.5x). Radius ablation:
+  alpha now moves accuracy by 1.41 pp on PTC and 0.53 pp on MUTAG, so "alpha is immaterial under the cap on
+  the graph sets" is withdrawn in favour of the measured effect. nu-coherence, non-interference and the H0
+  tables are unchanged.
+
+Test log: `results/test_paper2_definitions_2026-12-24.txt` (T1-T12, ALL PASS). Cluster paths in the
+`rerun_outer_test_*.txt` logs inherited from rc4 are replaced by `<PLEB_HOME>`.
+
 ## v2.0.0-rc4 (2026-12-20)
 
 Corrections from A. D. Silberman's reviews of rc1 (pull request #1, 2026-11-20 and 2026-12-20).

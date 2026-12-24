@@ -1,18 +1,18 @@
-IMDB-B: 5 seeds x 10 folds; 53 filtrations ranked; 143 distinct (fold, filt) embeddings to fit
-  diagrams ready in 1.8s, L=94.600
-  14/143
-  28/143
-  42/143
-  56/143
-  70/143
-  84/143
-  98/143
-  112/143
-  126/143
-  140/143
-wrote /gpfs/automountdir/gpfs/homes/CCAS/home/g26086076/pleb6/results/filtration_grid/analysis/outer_test_selected_imdb-b.csv
+IMDB-B: 5 seeds x 10 folds; 53 filtrations ranked; 137 distinct (fold, filt) embeddings to fit
+  diagrams ready in 0.4s, L=94.600
+  13/137
+  26/137
+  39/137
+  52/137
+  65/137
+  78/137
+  91/137
+  104/137
+  117/137
+  130/137
+wrote results/filtration_grid/analysis/dedupe/outer_test_selected_imdb-b.csv
 
 === IMDB-B: outer-fold test accuracy (mean ± sd over seed x fold) ===
-  mah      n= 50  test  65.9 ±  4.6   (inner-CV at pick  66.5)   top filts: {'betw+jaccard': 50}
-  gamma    n= 50  test  62.7 ±  4.1   (inner-CV at pick  63.7)   top filts: {'betweenness': 50}
-  innercv  n= 50  test  65.3 ±  3.9   (inner-CV at pick  67.0)   top filts: {'adamic+hks10': 8, 'betw+hks10': 7, 'betw+jaccard': 7}
+  mah      n= 50  test  65.9 ±  4.3   (inner-CV at pick  66.5)   top filts: {'betw+jaccard': 50}
+  gamma    n= 50  test  62.6 ±  4.1   (inner-CV at pick  63.7)   top filts: {'betweenness': 50}
+  innercv  n= 50  test  65.1 ±  4.2   (inner-CV at pick  67.0)   top filts: {'betw+jaccard': 13, 'adamic+hks10': 11, 'jaccard': 6}

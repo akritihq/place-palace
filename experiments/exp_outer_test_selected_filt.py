@@ -137,10 +137,13 @@ def main():
     p.add_argument('--workers', type=int, default=8)
     p.add_argument('--K', type=int, default=K_LANDMARKS_DEFAULT)
     p.add_argument('--sigma', type=float, default=SIGMA_DEFAULT)
+    p.add_argument('--analysis-dir', default=str(ANALYSIS_DIR),
+                   help='where the selector statistics are read and the result is written')
     args = p.parse_args()
 
     ds = args.dataset
-    ana = pd.read_csv(ANALYSIS_DIR / _ANALYSIS_CSV[ds])
+    adir = Path(args.analysis_dir)
+    ana = pd.read_csv(adir / _ANALYSIS_CSV[ds])
     ana = ana[ana['dataset'] == ds].dropna(subset=['wlk_acc'])
     n_classes = _N_CLASSES[ds]
 
@@ -168,7 +171,7 @@ def main():
     print(f'  diagrams ready in {time.time()-t0:.1f}s, L={L:.3f}', flush=True)
 
     jobs = [(s, f, filt, sels) for (s, f, filt), sels in sorted(picks.items())]
-    out = ANALYSIS_DIR / f'outer_test_selected_{ds.lower()}.csv'
+    out = adir / f'outer_test_selected_{ds.lower()}.csv'
     rows = []
     ctx = mp.get_context('fork')
     with ctx.Pool(args.workers, initializer=_worker_init,

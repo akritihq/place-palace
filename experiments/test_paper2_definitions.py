@@ -23,6 +23,7 @@ T8  Thm nu_rho on real cross-class pairs (exact d_B via Hera, exact Def nu_coher
 T9  certificate radii in grid_common / recompute_cert_firing_quarter == the paper's formulas
 T10 one implementation of the radius rule, used by all seven scripts that rebuild radii; the cap holds
 T11 kernel_mahalanobis == def:kernel_mah with sklearn's Ledoit-Wolf covariance
+T12 class-aware FPS places distinct landmarks (default fps_dedupe); the old behaviour repeats them
 """
 from __future__ import annotations
 
@@ -319,6 +320,30 @@ def test_T10(Do, yo):
           np.isfinite(a["lambda_0"]), f"lambda_0 = {a['lambda_0']:.4f}")
 
 
+def test_T12():
+    """Every landmark distinct: until 2026-12-24 class-aware FPS stacked per-class picks without removing
+    repeats, and a class with few distinct points repeated its own (MUTAG degree at K = 200: 5 distinct of
+    200; akritihq/place-palace PR #2). With fps_dedupe (default) the landmarks are min(K, distinct support)."""
+    from utils.datasets import load_dataset
+    from utils.persistence import graphs_to_persistence_cached
+    from embedding.nonuniform import init_nonuniform_from_data
+    G, y = load_dataset("MUTAG"); y = np.asarray(y)
+    raw = graphs_to_persistence_cached(G, dataset_name="MUTAG", filtration="degree", dims=[0, 1], union_h0=True)
+    D = [np.vstack([d[k] for k in (0, 1) if len(d[k])]) if any(len(d[k]) for k in (0, 1)) else np.zeros((0, 2))
+         for d in raw]
+    L = 1.1 * max(d[:, 1].max() for d in D if len(d))
+    byc = [[D[i] for i in range(len(D)) if y[i] == c] for c in np.unique(y)]
+    support = np.unique(np.vstack([d for d in D if len(d)]), axis=0)
+    new = init_nonuniform_from_data(byc, K=200, L=L, seed=42, alpha=0.75)
+    old = init_nonuniform_from_data(byc, K=200, L=L, seed=42, alpha=0.75, fps_dedupe=False)
+    n_new = len(np.unique(new.positions, axis=0)); n_old = len(np.unique(old.positions, axis=0))
+    check("T12 class-aware FPS gives distinct landmarks (MUTAG degree, K=200)",
+          n_new == len(new.positions) and len(new.positions) == min(200, len(support)),
+          f"{len(new.positions)} landmarks, {n_new} distinct, support {len(support)} points")
+    check("T12(info) the old behaviour repeats landmarks", n_old < len(old.positions),
+          f"fps_dedupe=False: {n_old} distinct of {len(old.positions)}")
+
+
 def test_T11():
     """On a linear kernel V_m is the feature space (n > p), so the gram version must equal the
     explicit one; with p > n the images span n dimensions and LW runs in a basis of V_m."""
@@ -359,5 +384,6 @@ if __name__ == "__main__":
     test_T9()
     test_T10(Do, yo)
     test_T11()
+    test_T12()
     print(f"\n{'ALL PASS' if not FAIL else str(len(FAIL)) + ' FAILED: ' + '; '.join(FAIL)}")
     sys.exit(1 if FAIL else 0)
